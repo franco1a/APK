@@ -11,13 +11,13 @@
             android:layout_width="@dimen/side_w" android:layout_height="match_parent"
             android:orientation="vertical" android:background="@color/side_bg"
             android:paddingLeft="16dp" android:paddingRight="16dp"
-            android:paddingTop="32dp" android:paddingBottom="24dp"
+            android:paddingTop="28dp" android:paddingBottom="20dp"
             android:clipChildren="false" android:clipToPadding="false">
 
             <LinearLayout android:id="@+id/brand"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical"
-                android:paddingLeft="8dp" android:layout_marginBottom="36dp">
+                android:paddingLeft="8dp" android:layout_marginBottom="30dp">
                 <ImageView android:layout_width="40dp" android:layout_height="40dp"
                     android:src="@mipmap/ic_launcher" />
                 <LinearLayout android:id="@+id/brandText"
@@ -107,7 +107,7 @@
                     <TextView android:id="@+id/sheetMessage"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="4dp" android:textSize="15sp"
-                        android:textColor="@color/text_dim" android:maxLines="6"
+                        android:textColor="@color/text_dim" android:maxLines="12"
                         android:ellipsize="end" android:lineSpacingExtra="2dp" />
                 </LinearLayout>
             </LinearLayout>

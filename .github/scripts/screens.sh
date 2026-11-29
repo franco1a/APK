@@ -25,6 +25,9 @@ shot 05_navegador 9
 # Mover el cursor hacia la barra superior para ver la ayuda del botón
 for i in $(seq 1 14); do adb shell input keyevent KEYCODE_DPAD_UP; done
 shot 06_cursor_barra 1
+key KEYCODE_MENU
+shot 06b_menu_navegador 1
+key KEYCODE_BACK
 
 # Atrás -> vuelve al inicio de la app
 key KEYCODE_BACK
@@ -61,5 +64,8 @@ key KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 14_favoritos 2
 key KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 15_ajustes 2
+# Descarga en curso (archivo grande) para ver la barra de progreso
+adb shell am start -a android.intent.action.VIEW -d "https://speed.hetzner.de/100MB.bin" -n $PKG/.MainActivity
+shot 16_progreso 6
 adb logcat -d -s AndroidRuntime:E > shots/crashes.txt || true
 echo "listo"

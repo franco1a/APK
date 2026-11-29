@@ -59,11 +59,11 @@ final class HomePanel extends Panel {
 
         LinearLayout actions = root.findViewById(R.id.urlActions);
         addAction(actions, R.drawable.ic_arrow_forward, "Abrir", Sheet.PRIMARY, v -> goUrl(false), true);
-        addAction(actions, R.drawable.ic_download, "Descargar", Sheet.NORMAL, v -> goUrl(true), true);
-        addAction(actions, R.drawable.ic_globe, "Navegador", Sheet.NORMAL, v -> a.openBrowser(null), false);
+        addAction(actions, R.drawable.ic_download, "Descargar", Sheet.NORMAL, v -> goUrl(true), false);
 
         if (a.isNarrow()) {
             ((LinearLayout) root.findViewById(R.id.homeRow)).setOrientation(LinearLayout.VERTICAL);
+            root.findViewById(R.id.homeGap).getLayoutParams().height = Ui.dp(a, 16);
             for (int id : new int[]{R.id.cardCode, R.id.cardUrl}) {
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) root.findViewById(id).getLayoutParams();
                 lp.width = LinearLayout.LayoutParams.MATCH_PARENT;
@@ -71,13 +71,14 @@ final class HomePanel extends Panel {
             }
             root.findViewById(R.id.clock).setVisibility(View.GONE);
         }
+        Ui.unfocusableScrolls(root);
         updateCode();
     }
 
     private void addAction(LinearLayout box, int icon, String label, int style, View.OnClickListener l, boolean gap) {
         View b = Ui.actionButton(a, box, icon, label, style);
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, 58), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, 54), 1f);
         if (gap) lp.rightMargin = Ui.dp(a, 10);
         box.addView(b, lp);
     }
@@ -114,7 +115,7 @@ final class HomePanel extends Panel {
         codeText.post(() -> {
             float avail = codeText.getWidth() - codeText.getPaddingLeft() - codeText.getPaddingRight();
             if (avail <= 0) return;
-            float sp = 38;
+            float sp = 34;
             float density = a.getResources().getDisplayMetrics().scaledDensity;
             codeText.setTextSize(sp);
             while (sp > 16 && codeText.getPaint().measureText(codeText.getText().toString())

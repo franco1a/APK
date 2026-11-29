@@ -98,8 +98,9 @@ public class MainActivity extends Activity implements Installer.Listener {
             if (idx >= 0 && newF != navItems.get(idx) && navItems.get(idx).isShown()) navItems.get(idx).requestFocus();
         });
 
+        Ui.unfocusableScrolls(content);
         Installer.listener = this;
-        show(home, false);
+        show(home, true);
         handleIntent(getIntent());
     }
 

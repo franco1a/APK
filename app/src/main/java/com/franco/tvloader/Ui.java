@@ -125,6 +125,18 @@ final class Ui {
         return v;
     }
 
+    /** Los ScrollView son enfocables por defecto y "roban" el foco del control: lo evitamos. */
+    static void unfocusableScrolls(View v) {
+        if (v instanceof android.widget.ScrollView || v instanceof android.widget.HorizontalScrollView) {
+            v.setFocusable(false);
+            v.setFocusableInTouchMode(false);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) unfocusableScrolls(g.getChildAt(i));
+        }
+    }
+
     static void fadeIn(View v) {
         v.setAlpha(0f);
         v.setTranslationY(dp(v.getContext(), 14));
