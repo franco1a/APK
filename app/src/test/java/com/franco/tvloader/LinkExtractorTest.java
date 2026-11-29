@@ -15,6 +15,16 @@ public class LinkExtractorTest {
     }
 
     @Test
+    public void mediafireBotonSinProtocolo() {
+        // Formato real de MediaFire (noviembre 2026)
+        String html = " <a class=\"input popsok\" aria-label=\"Download file\" "
+                + "href=\"//www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file?dkey=7e31jzog1je&amp;r=1838\"\n"
+                + " id=\"downloadButton\" rel=\"nofollow\">";
+        assertEquals("https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file?dkey=7e31jzog1je&r=1838",
+                LinkExtractor.find(html, "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file"));
+    }
+
+    @Test
     public void mediafireEnlaceCodificado() {
         String url = "https://download1500.mediafire.com/xyz/app.apk";
         String b64 = okio.ByteString.encodeUtf8(url).base64();

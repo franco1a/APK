@@ -59,8 +59,9 @@ public final class LinkExtractor {
             }
             Matcher h = ATTR_HREF.matcher(tag);
             if (h.find()) {
-                String href = unescape(h.group(1));
-                if (href.startsWith("http")) return href;
+                // Puede venir completa, relativa o sin protocolo ("//www.mediafire.com/file/...?dkey=...")
+                HttpUrl u = resolve(base, unescape(h.group(1)));
+                if (u != null) return u.toString();
             }
         }
         if (host.endsWith("mediafire.com")) {

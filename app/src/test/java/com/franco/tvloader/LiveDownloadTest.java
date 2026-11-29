@@ -53,7 +53,8 @@ public class LiveDownloadTest {
     @Test
     public void mediafireDesdeElEnlaceDeLaPagina() throws Exception {
         needNetwork();
-        File f = new FetchEngine(HttpCore.client()).download(
+        FetchEngine e = new FetchEngine(HttpCore.client());
+        File f = e.download(
                 "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file",
                 null, null, null, null, tmp.getRoot(), LOG);
         System.out.println("MediaFire -> " + f.getName() + " " + f.length());
