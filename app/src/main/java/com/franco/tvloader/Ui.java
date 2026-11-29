@@ -137,6 +137,11 @@ final class Ui {
         }
     }
 
+    static void compact(View button) {
+        int p = dp(button.getContext(), 14);
+        button.setPadding(p, 0, p, 0);
+    }
+
     static void fadeIn(View v) {
         v.setAlpha(0f);
         v.setTranslationY(dp(v.getContext(), 14));
