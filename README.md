@@ -51,9 +51,9 @@ Las compilaciones automáticas de cada cambio son **de prueba** y no avisan a na
 Cuando quieras enviar una versión a todos los aparatos con TVLoader:
 
 1. En GitHub: **Releases → Draft a new release**, crea una etiqueta nueva como `v1.1`,
+   en **Target** elige la rama `ccr-f7ccd071-sk9k2e` (mientras el código no esté en `main`),
    escribe las novedades y pulsa **Publish release**. Un flujo automático compila el APK
    y lo adjunta en un par de minutos.
-   (También puedes pedírselo a Claude: "publica la versión 1.1 con estas novedades…").
 2. Se publica como versión oficial en **Releases**.
 3. Cada TVLoader instalado lo detecta al abrirse (o en **Ajustes → Buscar actualizaciones**),
    muestra "Nueva versión disponible" con las novedades y, al pulsar **Actualizar ahora**,

@@ -6,7 +6,9 @@ name: Publicar actualización
 # Este flujo compila el APK, lo adjunta a esa versión y la marca como la más reciente.
 # Las apps TVLoader lo detectan y ofrecen actualizarse.
 #
-# También funciona subiendo una etiqueta: git tag -a v1.1 -m "novedades" && git push origin v1.1
+# IMPORTANTE: en "Target" elige la rama ccr-f7ccd071-sk9k2e (donde está el código de la app),
+# mientras no se haya unido a main.
+# También funciona subiendo una etiqueta desde un PC: git tag -a v1.1 -m "novedades" && git push origin v1.1
 # Una etiqueta que termine en -test (v1.1-test) solo compila y prueba, sin publicar nada.
 on:
   release:
