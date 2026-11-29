@@ -23,11 +23,18 @@ public final class CodeResolver {
 
     private static final Pattern CODE = Pattern.compile("^\\s*(?:(?:https?://)?(?:www\\.|go\\.)?(?:aftv\\.news|aftvnews\\.com)/)?(\\d{3,10})\\s*/?$",
             Pattern.CASE_INSENSITIVE);
+    /** Página intermedia del acortador: "Redirecting <span id=countdown>…</span> to: <a href="URL">". */
+    private static final Pattern SHORTENER_TARGET = Pattern.compile(
+            "Redirecting\\s*<span[^>]*id=[\"']?countdown[^>]*>.*?</span>\\s*to:\\s*<a[^>]+href\\s*=\\s*[\"']([^\"']+)[\"']",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern NOSCRIPT_TARGET = Pattern.compile(
+            "id=[\"']?redirect_noscript.*?<a[^>]+href\\s*=\\s*[\"'](https?://[^\"']+)[\"']",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern META_REFRESH = Pattern.compile(
             "<meta[^>]+http-equiv\\s*=\\s*[\"']?refresh[\"']?[^>]*content\\s*=\\s*[\"']?\\s*\\d+\\s*;\\s*url\\s*=\\s*['\"]?([^\"'>\\s]+)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern JS_REDIRECT = Pattern.compile(
-            "(?:window\\.|document\\.)?location(?:\\.href)?\\s*=\\s*[\"']([^\"']+)[\"']|location\\.replace\\(\\s*[\"']([^\"']+)[\"']",
+            "(?:window\\.|document\\.)?location(?:\\.href)?\\s*=(?!=)\\s*[\"']([^\"']+)[\"']|location\\.replace\\(\\s*[\"']([^\"']+)[\"']",
             Pattern.CASE_INSENSITIVE);
 
     /** Devuelve el código si el texto es un código (o un enlace aftv.news/código), o null. */
@@ -139,11 +146,10 @@ public final class CodeResolver {
                     c.disconnect();
                     String next = findRedirect(body);
                     if (next != null) {
-                        u = new URL(u, next.replace("&amp;", "&"));
+                        u = new URL(u, next);
                         continue;
                     }
-                    if (status >= 400) { r.error = "Ese código no existe o fue desactivado."; return r; }
-                    r.url = u.toString(); // mostramos la página tal cual
+                    r.error = "El código " + code + " no existe o fue desactivado.\n\nRevisa que esté bien escrito.";
                     return r;
                 }
 
@@ -171,7 +177,7 @@ public final class CodeResolver {
         try {
             InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
             if (in == null) return "";
-            byte[] buf = new byte[64 * 1024];
+            byte[] buf = new byte[512 * 1024];
             int total = 0, n;
             while (total < buf.length && (n = in.read(buf, total, buf.length - total)) > 0) total += n;
             in.close();
@@ -181,11 +187,25 @@ public final class CodeResolver {
         }
     }
 
-    private static String findRedirect(String html) {
-        Matcher m = META_REFRESH.matcher(html);
-        if (m.find()) return m.group(1);
+    /** Busca a dónde apunta una página de redirección. Paquete-privado para poder probarlo. */
+    static String findRedirect(String html) {
+        if (html == null) return null;
+        Matcher m = SHORTENER_TARGET.matcher(html);
+        if (m.find()) return unescape(m.group(1));
+        m = NOSCRIPT_TARGET.matcher(html);
+        if (m.find()) return unescape(m.group(1));
+        m = META_REFRESH.matcher(html);
+        if (m.find()) return unescape(m.group(1));
         m = JS_REDIRECT.matcher(html);
-        if (m.find()) return m.group(1) != null ? m.group(1) : m.group(2);
+        while (m.find()) {
+            String t = m.group(1) != null ? m.group(1) : m.group(2);
+            if (t != null && !t.isEmpty() && !t.startsWith("#") && !t.startsWith("javascript:")) return unescape(t);
+        }
         return null;
+    }
+
+    private static String unescape(String s) {
+        return s.trim().replace("&amp;", "&").replace("&#038;", "&").replace("&#38;", "&")
+                .replace("&quot;", "\"").replace("&#039;", "'").replace("\\/", "/");
     }
 }

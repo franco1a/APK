@@ -20,24 +20,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Probar el servicio de códigos (diagnóstico)
-        continue-on-error: true
-        run: |
-          for c in 250931 28907; do
-            echo "=== código $c"
-            curl -sSL -o /tmp/body -A "Mozilla/5.0 (Linux; Android 11; TV)" --max-time 25 "https://go.aftvnews.com/$c" || true
-            wc -c /tmp/body
-            grep -noiE ".{0,120}(http-equiv|location\.|location=|window\.location|setTimeout|redirect|data-url|data-href|countdown|og:url|canonical).{0,200}" /tmp/body | grep -viE "\.(css|png|jpg|svg|woff)" | head -40 || true
-            echo "--- enlaces externos"
-            grep -oiE "href=[\"'][^\"']+[\"']" /tmp/body | grep -viE "aftvnews|wp-|\.css|\.png|\.ico|fonts\.|#" | sort -u | head -20 || true
-          done
-
       - name: Compilar
         run: |
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon assembleRelease -Pvc=${{ github.run_number }}
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease -Pvc=${{ github.run_number }}
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk out/TVLoader.apk
 

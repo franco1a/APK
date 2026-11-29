@@ -39,8 +39,19 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
 
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.all {
+            testLogging { events 'passed', 'failed', 'skipped'; showStandardStreams true; exceptionFormat 'full' }
+        }
+    }
+
     lint {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
 }
