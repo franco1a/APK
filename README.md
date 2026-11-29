@@ -5,6 +5,11 @@ escribe una dirección, navega, descarga archivos e instala APKs, todo con el co
 
 ## Qué hace
 
+- **Códigos numéricos**: escribe el mismo código que usarías en Downloader (por ejemplo
+  `28907`) y TVLoader lo resuelve con el acortador público `aftv.news`, saltándose la cuenta
+  regresiva: si el código apunta a un archivo lo descarga, si apunta a una página la abre.
+  También funcionan `aftv.news/12345` y los enlaces a códigos dentro de páginas web.
+  Los últimos códigos usados aparecen como botones en el inicio.
 - **Barra de direcciones** grande en la pantalla de inicio. Si el enlace es un archivo
   (`.apk`, `.zip`, `.mp4`…) lo descarga; si es una página, la abre en el navegador; si es
   texto, lo busca en Google.
