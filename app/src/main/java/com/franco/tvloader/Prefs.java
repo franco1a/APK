@@ -1,0 +1,92 @@
+package com.franco.tvloader;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+
+import org.json.JSONArray;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Ajustes, favoritos y recientes guardados en el dispositivo. */
+public final class Prefs {
+    private static final int MAX_RECENTS = 8;
+    private final SharedPreferences sp;
+    private final Context ctx;
+
+    public Prefs(Context c) {
+        ctx = c.getApplicationContext();
+        sp = ctx.getSharedPreferences("tvloader", Context.MODE_PRIVATE);
+    }
+
+    public static boolean isTv(Context c) {
+        PackageManager pm = c.getPackageManager();
+        return pm.hasSystemFeature("android.software.leanback")
+                || pm.hasSystemFeature("amazon.hardware.fire_tv")
+                || !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
+    }
+
+    public boolean autoInstall() { return sp.getBoolean("auto_install", true); }
+    public void setAutoInstall(boolean v) { sp.edit().putBoolean("auto_install", v).apply(); }
+
+    public boolean deleteAfterInstall() { return sp.getBoolean("delete_after", false); }
+    public void setDeleteAfterInstall(boolean v) { sp.edit().putBoolean("delete_after", v).apply(); }
+
+    public boolean javascript() { return sp.getBoolean("js", true); }
+    public void setJavascript(boolean v) { sp.edit().putBoolean("js", v).apply(); }
+
+    public boolean desktopMode() { return sp.getBoolean("desktop", false); }
+    public void setDesktopMode(boolean v) { sp.edit().putBoolean("desktop", v).apply(); }
+
+    public boolean cursor() { return sp.getBoolean("cursor", isTv(ctx)); }
+    public void setCursor(boolean v) { sp.edit().putBoolean("cursor", v).apply(); }
+
+    public String homePage() { return sp.getString("home", "https://www.google.com"); }
+    public void setHomePage(String v) { sp.edit().putString("home", v).apply(); }
+
+    public List<String> favorites() { return readList("favs"); }
+    public List<String> recents() { return readList("recents"); }
+
+    public boolean isFavorite(String url) { return url != null && favorites().contains(url); }
+
+    public void toggleFavorite(String url) {
+        List<String> l = favorites();
+        if (!l.remove(url)) l.add(0, url);
+        writeList("favs", l);
+    }
+
+    public void removeFavorite(String url) {
+        List<String> l = favorites();
+        l.remove(url);
+        writeList("favs", l);
+    }
+
+    public void addRecent(String url) {
+        if (url == null || url.startsWith("about:") || url.startsWith("data:")) return;
+        List<String> l = recents();
+        l.remove(url);
+        l.add(0, url);
+        while (l.size() > MAX_RECENTS) l.remove(l.size() - 1);
+        writeList("recents", l);
+    }
+
+    public void clearLists() {
+        sp.edit().remove("favs").remove("recents").apply();
+    }
+
+    private List<String> readList(String key) {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString(key, "[]"));
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private void writeList(String key, List<String> l) {
+        JSONArray a = new JSONArray();
+        for (String s : l) a.put(s);
+        sp.edit().putString(key, a.toString()).apply();
+    }
+}

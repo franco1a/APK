@@ -1,0 +1,46 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Compilar
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -Pvc=${{ github.run_number }}
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/TVLoader.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TVLoader
+          path: out/TVLoader.apk
+
+      - name: Publicar versión
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: TVLoader 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref_name != 'main' }}
+          files: out/TVLoader.apk
+          body: |
+            APK listo para instalar en Android TV, Google TV, Fire TV Stick y celulares Android 5.0+.

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="24dp" android:paddingRight="24dp"
+        android:paddingTop="24dp" android:paddingBottom="24dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                android:src="@mipmap/ic_launcher" />
+            <TextView android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:layout_marginLeft="12dp"
+                android:text="@string/app_name" android:textSize="28sp" android:textStyle="bold" />
+            <Button android:id="@+id/btnSettings" style="@style/Btn"
+                android:layout_width="wrap_content" android:text="⚙  Ajustes" />
+        </LinearLayout>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="Escribe una dirección web o el enlace directo de un archivo"
+            android:textColor="@color/text_dim" android:textSize="16sp" />
+
+        <EditText android:id="@+id/urlInput"
+            android:layout_width="match_parent" android:layout_height="60dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/input_bg"
+            android:paddingLeft="16dp" android:paddingRight="16dp"
+            android:hint="https://"
+            android:textColorHint="#FF5D6B78"
+            android:textColor="@color/text" android:textSize="20sp"
+            android:inputType="textUri" android:imeOptions="actionGo"
+            android:singleLine="true" android:selectAllOnFocus="true" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:orientation="horizontal">
+            <Button android:id="@+id/btnGo" style="@style/Btn.Accent"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_marginRight="10dp" android:text="Ir" />
+            <Button android:id="@+id/btnDownload" style="@style/Btn"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_marginRight="10dp" android:text="⬇  Descargar directo" />
+            <Button android:id="@+id/btnBrowser" style="@style/Btn"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:text="🌐  Navegador" />
+        </LinearLayout>
+
+        <Button android:id="@+id/btnFiles" style="@style/Btn"
+            android:layout_width="match_parent" android:layout_marginTop="10dp"
+            android:text="📁  Mis archivos descargados" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" android:text="Favoritos"
+            android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:id="@+id/favEmpty"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Aún no tienes favoritos. Ábrelos desde el navegador con ★."
+            android:textColor="@color/text_dim" />
+        <LinearLayout android:id="@+id/favList"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:orientation="vertical" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Recientes"
+            android:textSize="20sp" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/recentList"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

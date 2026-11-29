@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.franco.tvloader'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.franco.tvloader'
+        minSdk 21
+        targetSdk 34
+        versionCode((project.findProperty('vc') ?: '1').toString().toInteger())
+        versionName "1.0.${(project.findProperty('vc') ?: '1')}"
+    }
+
+    signingConfigs {
+        // Llave fija para que las actualizaciones se instalen encima sin desinstalar.
+        shared {
+            storeFile rootProject.file('keystore/tvloader.jks')
+            storePassword 'tvloader'
+            keyAlias 'tvloader'
+            keyPassword 'tvloader'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug {
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
