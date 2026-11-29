@@ -31,6 +31,14 @@ final class FavoritesPanel extends Panel {
                             a.toast("Historial borrado");
                         })));
         actions.addView(clear);
+        if (a.isCompact()) {
+            LinearLayout header = root.findViewById(R.id.listHeader);
+            header.setOrientation(LinearLayout.VERTICAL);
+            header.setGravity(android.view.Gravity.START);
+            ((LinearLayout.LayoutParams) header.getChildAt(0).getLayoutParams()).width = LinearLayout.LayoutParams.MATCH_PARENT;
+            ((LinearLayout.LayoutParams) header.getChildAt(0).getLayoutParams()).weight = 0;
+            ((LinearLayout.LayoutParams) actions.getLayoutParams()).topMargin = Ui.dp(a, 14);
+        }
     }
 
     @Override

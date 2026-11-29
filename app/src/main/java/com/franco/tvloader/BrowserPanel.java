@@ -111,6 +111,41 @@ final class BrowserPanel extends Panel {
             return false;
         });
         setCursor(a.prefs.cursor(), false);
+
+        if (a.isCompact()) {
+            // Celular: barra simple (inicio, atrás, dirección, menú); el resto va al menú ⋮.
+            for (int id : new int[]{R.id.bFwd, R.id.bReload, R.id.bFav, R.id.bDownload, R.id.bCursor}) {
+                root.findViewById(id).setVisibility(View.GONE);
+            }
+            toolbar.getLayoutParams().height = Ui.dp(a, 64);
+            int p = Ui.dp(a, 8);
+            toolbar.setPadding(p, 0, p, 0);
+            for (int i = 0; i < toolbar.getChildCount(); i++) {
+                View c = toolbar.getChildAt(i);
+                if (c instanceof ImageButton) {
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+                    lp.width = lp.height = Ui.dp(a, 46);
+                    lp.rightMargin = Ui.dp(a, 2);
+                    int q = Ui.dp(a, 11);
+                    c.setPadding(q, q, q, q);
+                }
+            }
+            View addr = (View) address.getParent();
+            LinearLayout.LayoutParams alp = (LinearLayout.LayoutParams) addr.getLayoutParams();
+            alp.height = Ui.dp(a, 46);
+            alp.leftMargin = Ui.dp(a, 4);
+            alp.rightMargin = Ui.dp(a, 6);
+            address.setTextSize(15);
+        }
+    }
+
+    void save(android.os.Bundle out) {
+        web.saveState(out);
+        out.putBoolean("loaded", loaded);
+    }
+
+    void restore(android.os.Bundle in) {
+        if (in.getBoolean("loaded") && web.restoreState(in) != null) loaded = true;
     }
 
     private void bind(int id, View.OnClickListener l) {
@@ -206,6 +241,9 @@ final class BrowserPanel extends Panel {
         boolean desktop = a.prefs.desktopMode();
         a.sheet.open(R.drawable.ic_globe, Ui.ACCENT, "Opciones del navegador", web.getUrl())
                 .buttons(true,
+                        a.isCompact() ? new Sheet.Btn("Adelante", R.drawable.ic_arrow_forward, Sheet.NORMAL,
+                                () -> { if (web.canGoForward()) web.goForward(); }) : null,
+                        a.isCompact() ? new Sheet.Btn("Recargar", R.drawable.ic_refresh, Sheet.NORMAL, web::reload) : null,
                         new Sheet.Btn("Descargar esta dirección", R.drawable.ic_download, Sheet.NORMAL,
                                 () -> { if (web.getUrl() != null) download(web.getUrl(), null, null, null); }),
                         new Sheet.Btn(a.prefs.isFavorite(web.getUrl()) ? "Quitar de favoritos" : "Añadir a favoritos",

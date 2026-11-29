@@ -5,6 +5,9 @@
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:orientation="horizontal">
 
         <LinearLayout android:id="@+id/sidebar"
@@ -69,6 +72,22 @@
             android:clipChildren="false" />
     </LinearLayout>
 
+        <!-- Barra de navegación inferior (celulares) -->
+        <FrameLayout android:id="@+id/bottomBar"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bottom_bar_bg" android:visibility="gone">
+            <ProgressBar android:id="@+id/bottomProgress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="3dp"
+                android:max="1000" android:progressDrawable="@drawable/progress_bar"
+                android:visibility="gone" />
+            <LinearLayout android:id="@+id/bottomNav"
+                android:layout_width="match_parent" android:layout_height="68dp"
+                android:orientation="horizontal" android:gravity="center"
+                android:paddingLeft="6dp" android:paddingRight="6dp" />
+        </FrameLayout>
+    </LinearLayout>
+
     <TextView android:id="@+id/snack"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="36dp"
@@ -82,11 +101,16 @@
         android:background="@color/scrim" android:visibility="gone"
         android:clickable="true" android:elevation="20dp">
 
+        <ScrollView android:id="@+id/sheetScroll"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:scrollbars="none"
+            android:clipChildren="false" android:clipToPadding="false"
+            android:paddingTop="16dp" android:paddingBottom="16dp">
         <LinearLayout android:id="@+id/sheetCard"
             android:layout_width="560dp" android:layout_height="wrap_content"
             android:layout_gravity="center" android:orientation="vertical"
             android:background="@drawable/sheet_bg" android:clickable="true"
-            android:padding="30dp" android:elevation="24dp"
+            android:padding="@dimen/sheet_pad" android:elevation="24dp"
             android:clipChildren="false" android:clipToPadding="false">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -129,5 +153,6 @@
                 android:layout_marginTop="28dp" android:orientation="horizontal"
                 android:clipChildren="false" android:clipToPadding="false" />
         </LinearLayout>
+        </ScrollView>
     </FrameLayout>
 </FrameLayout>

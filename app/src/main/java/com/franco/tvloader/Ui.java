@@ -108,7 +108,10 @@ final class Ui {
         ImageView i = v.findViewById(R.id.baIcon);
         TextView t = v.findViewById(R.id.baLabel);
         if (icon != 0) i.setImageResource(icon);
-        else i.setVisibility(View.GONE);
+        else {
+            i.setVisibility(View.GONE);
+            ((ViewGroup.MarginLayoutParams) t.getLayoutParams()).leftMargin = 0;
+        }
         t.setText(label);
         if (style == Sheet.PRIMARY) {
             v.setBackgroundResource(R.drawable.btn_accent_bg);

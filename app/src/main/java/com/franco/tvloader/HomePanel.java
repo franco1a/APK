@@ -58,7 +58,7 @@ final class HomePanel extends Panel {
         });
 
         LinearLayout actions = root.findViewById(R.id.urlActions);
-        addAction(actions, R.drawable.ic_arrow_forward, "Abrir", Sheet.PRIMARY, v -> goUrl(false), true);
+        addAction(actions, 0, "Abrir", Sheet.PRIMARY, v -> goUrl(false), true);
         addAction(actions, R.drawable.ic_download, "Descargar", Sheet.NORMAL, v -> goUrl(true), false);
 
         if (a.isNarrow()) {
@@ -69,7 +69,7 @@ final class HomePanel extends Panel {
                 lp.width = LinearLayout.LayoutParams.MATCH_PARENT;
                 lp.weight = 0;
             }
-            root.findViewById(R.id.clock).setVisibility(View.GONE);
+            if (a.isCompact()) root.findViewById(R.id.clock).setVisibility(View.GONE);
         }
         Ui.unfocusableScrolls(root);
         updateCode();
@@ -155,6 +155,16 @@ final class HomePanel extends Panel {
     private void hideKeyboard() {
         InputMethodManager imm = (InputMethodManager) a.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(url.getWindowToken(), 0);
+    }
+
+    String code() {
+        return code.toString();
+    }
+
+    void setCode(String c) {
+        code.setLength(0);
+        if (c != null) code.append(c);
+        updateCode();
     }
 
     void setUrl(String s) {

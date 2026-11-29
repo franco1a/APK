@@ -32,6 +32,14 @@ final class DownloadController implements Downloader.Listener {
         if (dl != null) build(dl);
     }
 
+    /** Tras girar la pantalla, se vuelve a conectar con la descarga que seguía en curso. */
+    void attach(Downloader d) {
+        dl = d;
+        shown = d.state;
+        d.setListener(this);
+        a.updateDownloadIndicator(d);
+    }
+
     void detach() {
         if (dl != null) dl.setListener(null);
     }

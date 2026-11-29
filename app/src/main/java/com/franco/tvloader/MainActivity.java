@@ -41,6 +41,8 @@ public class MainActivity extends Activity implements Installer.Listener {
     private TextView snack;
     private final Runnable hideSnack = () -> snack.animate().alpha(0f).translationY(20f).setDuration(200)
             .withEndAction(() -> snack.setVisibility(View.GONE)).start();
+    private View bottomBar;
+    private ProgressBar bottomProgress;
     private View navDownload;
     private TextView navDownloadText;
     private ProgressBar navDownloadBar;
@@ -63,12 +65,21 @@ public class MainActivity extends Activity implements Installer.Listener {
         favorites = new FavoritesPanel(this);
         settings = new SettingsPanel(this);
 
-        LinearLayout nav = findViewById(R.id.navList);
-        addNav(nav, R.drawable.ic_home, "Inicio", home);
-        addNav(nav, R.drawable.ic_globe, "Navegador", browser);
-        addNav(nav, R.drawable.ic_folder, "Mis archivos", files);
-        addNav(nav, R.drawable.ic_star, "Favoritos", favorites);
-        addNav(nav, R.drawable.ic_settings, "Ajustes", settings);
+        bottomBar = findViewById(R.id.bottomBar);
+        bottomProgress = findViewById(R.id.bottomProgress);
+        // Celular: barra inferior. Tablet: menú lateral de íconos. TV / pantalla grande: menú completo.
+        boolean phone = isCompact();
+        LinearLayout nav = findViewById(phone ? R.id.bottomNav : R.id.navList);
+        int layout = phone ? R.layout.nav_item_bottom : R.layout.nav_item;
+        addNav(nav, layout, R.drawable.ic_home, "Inicio", home);
+        addNav(nav, layout, R.drawable.ic_globe, "Navegador", browser);
+        addNav(nav, layout, R.drawable.ic_folder, phone ? "Archivos" : "Mis archivos", files);
+        addNav(nav, layout, R.drawable.ic_star, "Favoritos", favorites);
+        addNav(nav, layout, R.drawable.ic_settings, "Ajustes", settings);
+        if (phone) {
+            sidebar.setVisibility(View.GONE);
+            bottomBar.setVisibility(View.VISIBLE);
+        }
 
         navDownload = findViewById(R.id.navDownload);
         navDownloadText = findViewById(R.id.navDownloadText);
@@ -81,11 +92,11 @@ public class MainActivity extends Activity implements Installer.Listener {
                     + getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
         } catch (Exception ignored) { }
 
-        if (isNarrow()) {
-            // Celular: menú compacto solo con íconos.
+        if (isRail()) {
+            // Tablet: menú lateral compacto solo con íconos.
             ViewGroup.LayoutParams lp = sidebar.getLayoutParams();
-            lp.width = Ui.dp(this, 76);
-            sidebar.setPadding(Ui.dp(this, 10), Ui.dp(this, 24), Ui.dp(this, 10), Ui.dp(this, 16));
+            lp.width = Ui.dp(this, 84);
+            sidebar.setPadding(Ui.dp(this, 12), Ui.dp(this, 24), Ui.dp(this, 12), Ui.dp(this, 16));
             findViewById(R.id.brandText).setVisibility(View.GONE);
             findViewById(R.id.navVersion).setVisibility(View.GONE);
             for (View v : navItems) v.findViewById(R.id.navLabel).setVisibility(View.GONE);
@@ -99,9 +110,32 @@ public class MainActivity extends Activity implements Installer.Listener {
         });
 
         Ui.unfocusableScrolls(content);
+        Ui.unfocusableScrolls(findViewById(R.id.sheetRoot));
         Installer.listener = this;
-        show(home, true);
-        handleIntent(getIntent());
+
+        // Al girar la pantalla la actividad se recrea: recuperamos dónde estaba la persona.
+        Panel start = home;
+        if (b != null) {
+            Bundle web = b.getBundle("web");
+            if (web != null) browser.restore(web);
+            home.setCode(b.getString("code", ""));
+            int idx = b.getInt("panel", 0);
+            if (idx >= 0 && idx < navPanels.size()) start = navPanels.get(idx);
+        }
+        Downloader running = Downloader.current();
+        if (running != null) downloads.attach(running);
+        show(start, true);
+        if (b == null) handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("panel", navPanels.indexOf(current));
+        out.putString("code", home.code());
+        Bundle web = new Bundle();
+        browser.save(web);
+        out.putBundle("web", web);
     }
 
     private static boolean isInside(View v, View parent) {
@@ -109,12 +143,30 @@ public class MainActivity extends Activity implements Installer.Listener {
         return v == parent;
     }
 
-    boolean isNarrow() {
-        return getResources().getConfiguration().screenWidthDp < 720;
+    /** Celular (ancho menor a 600dp): barra inferior y una sola columna. */
+    boolean isCompact() {
+        return getResources().getConfiguration().screenWidthDp < 600;
     }
 
-    private void addNav(LinearLayout nav, int icon, String label, Panel p) {
-        View item = getLayoutInflater().inflate(R.layout.nav_item, nav, false);
+    /** Tablet (600–899dp): menú lateral solo con íconos. */
+    boolean isRail() {
+        int w = getResources().getConfiguration().screenWidthDp;
+        return w >= 600 && w < 900;
+    }
+
+    /** Ancho útil del contenido, descontando el menú. */
+    int contentWidthDp() {
+        int w = getResources().getConfiguration().screenWidthDp;
+        return isCompact() ? w : w - (isRail() ? 84 : 216);
+    }
+
+    /** Si las tarjetas del inicio van una debajo de otra. */
+    boolean isNarrow() {
+        return contentWidthDp() < 640;
+    }
+
+    private void addNav(LinearLayout nav, int layout, int icon, String label, Panel p) {
+        View item = getLayoutInflater().inflate(layout, nav, false);
         ((ImageView) item.findViewById(R.id.navIcon)).setImageResource(icon);
         ((TextView) item.findViewById(R.id.navLabel)).setText(label);
         item.setContentDescription(label);
@@ -136,7 +188,8 @@ public class MainActivity extends Activity implements Installer.Listener {
             current.root.setVisibility(View.GONE);
         }
         current = p;
-        sidebar.setVisibility(p.fullscreen() ? View.GONE : View.VISIBLE);
+        if (isCompact()) bottomBar.setVisibility(p.fullscreen() ? View.GONE : View.VISIBLE);
+        else sidebar.setVisibility(p.fullscreen() ? View.GONE : View.VISIBLE);
         for (int i = 0; i < navItems.size(); i++) navItems.get(i).setActivated(navPanels.get(i) == p);
         p.root.setVisibility(View.VISIBLE);
         Ui.fadeIn(p.root);
@@ -163,6 +216,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         int mode = blocked ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS;
         sidebar.setDescendantFocusability(mode);
         content.setDescendantFocusability(mode);
+        ((ViewGroup) bottomBar).setDescendantFocusability(mode);
     }
 
     /** Abre el navegador integrado; con url == null continúa donde estaba. */
@@ -193,7 +247,12 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     void updateDownloadIndicator(Downloader d) {
         boolean running = d.state == Downloader.State.RUNNING;
-        navDownload.setVisibility(running && !isNarrow() ? View.VISIBLE : View.GONE);
+        navDownload.setVisibility(running && !isRail() && !isCompact() ? View.VISIBLE : View.GONE);
+        bottomProgress.setVisibility(running && isCompact() ? View.VISIBLE : View.GONE);
+        if (running && isCompact()) {
+            bottomProgress.setIndeterminate(d.total <= 0);
+            if (d.total > 0) bottomProgress.setProgress((int) (d.done * 1000 / d.total));
+        }
         if (!running) return;
         if (d.total > 0) {
             navDownloadBar.setIndeterminate(false);
@@ -287,6 +346,14 @@ public class MainActivity extends Activity implements Installer.Listener {
             home.setUrl(link);
         } else if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) {
             openSmart(i.getData().toString());
+        } else {
+            String panel = i.getStringExtra("panel");
+            if (panel != null) {
+                int k = java.util.Arrays.asList("home", "browser", "files", "favorites", "settings").indexOf(panel);
+                if (k >= 0) show(navPanels.get(k), true);
+            }
+            String open = i.getStringExtra("open");
+            if (open != null) openSmart(open);
         }
     }
 
