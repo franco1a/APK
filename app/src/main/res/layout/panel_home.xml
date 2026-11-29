@@ -50,7 +50,7 @@
                     android:src="@drawable/ic_dialpad" android:tint="@color/accent" />
                 <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:layout_marginLeft="10dp"
-                    android:text="Código" />
+                    android:singleLine="true" android:text="Código" />
                 <TextView android:id="@+id/codeRemoteHint"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="12sp" android:textColor="@color/text_faint"

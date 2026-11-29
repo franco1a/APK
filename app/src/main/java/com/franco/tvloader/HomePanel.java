@@ -72,7 +72,7 @@ final class HomePanel extends Panel {
             if (a.isCompact()) root.findViewById(R.id.clock).setVisibility(View.GONE);
         }
         if (!Prefs.isTv(a)) root.findViewById(R.id.codeRemoteHint).setVisibility(View.GONE);
-        if (!a.isNarrow() && a.contentWidthDp() < 820) {
+        if (!Prefs.isTv(a) && !a.isNarrow() && a.contentWidthDp() < 820) {
             // Dos columnas en poco espacio: tarjeta del código un poco más estrecha.
             root.findViewById(R.id.cardCode).getLayoutParams().width = Ui.dp(a, 270);
         }
