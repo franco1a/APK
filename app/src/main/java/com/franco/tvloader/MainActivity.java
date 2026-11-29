@@ -91,9 +91,21 @@ public class MainActivity extends Activity implements Installer.Listener {
             for (View v : navItems) v.findViewById(R.id.navLabel).setVisibility(View.GONE);
         }
 
+        // Al entrar al menú lateral desde el contenido, el foco cae en la sección actual.
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
+            if (newF == null || current == null || !isInside(newF, sidebar) || (oldF != null && isInside(oldF, sidebar))) return;
+            int idx = navPanels.indexOf(current);
+            if (idx >= 0 && newF != navItems.get(idx) && navItems.get(idx).isShown()) navItems.get(idx).requestFocus();
+        });
+
         Installer.listener = this;
         show(home, false);
         handleIntent(getIntent());
+    }
+
+    private static boolean isInside(View v, View parent) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == parent) return true;
+        return v == parent;
     }
 
     boolean isNarrow() {
@@ -282,6 +294,25 @@ public class MainActivity extends Activity implements Installer.Listener {
         super.onResume();
         Installer.listener = this;
         if (current != null && current != browser) current.onShow();
+        resumePendingInstall();
+    }
+
+    /** Si la persona acaba de conceder el permiso, seguimos con la instalación que quedó pendiente. */
+    private void resumePendingInstall() {
+        String path = prefs.pendingInstall();
+        if (path == null) return;
+        File f = new File(path);
+        boolean fresh = System.currentTimeMillis() - prefs.pendingInstallAt() < 30 * 60 * 1000L;
+        if (!f.exists() || !fresh) {
+            prefs.setPendingInstall(null);
+            return;
+        }
+        if (!Installer.canInstall(this)) return;
+        prefs.setPendingInstall(null);
+        content.postDelayed(() -> {
+            toast("Permiso concedido. Instalando " + f.getName() + "…");
+            Installer.install(this, f);
+        }, 500);
     }
 
     @Override

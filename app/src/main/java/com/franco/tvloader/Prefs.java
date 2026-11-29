@@ -45,6 +45,14 @@ public final class Prefs {
     public String homePage() { return sp.getString("home", "https://www.google.com"); }
     public void setHomePage(String v) { sp.edit().putString("home", v).apply(); }
 
+    /** APK que esperaba el permiso de instalación (Android cierra la app al concederlo). */
+    public String pendingInstall() { return sp.getString("pending_install", null); }
+    public void setPendingInstall(String path) {
+        if (path == null) sp.edit().remove("pending_install").apply();
+        else sp.edit().putString("pending_install", path).putLong("pending_at", System.currentTimeMillis()).apply();
+    }
+    public long pendingInstallAt() { return sp.getLong("pending_at", 0); }
+
     public List<String> favorites() { return readList("favs"); }
     public List<String> recents() { return readList("recents"); }
 

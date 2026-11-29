@@ -41,11 +41,17 @@ adb shell am start -a android.intent.action.VIEW -d "https://f-droid.org/F-Droid
 shot 10_descargando 3
 shot 11_descarga_lista 20
 
-# Conceder el permiso de instalar e instalar
+# Conceder el permiso (Android cierra la app) y volver: debe retomar la instalación sola
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+sleep 2
+adb shell am start -n $PKG/.MainActivity
+shot 12_retoma_instalacion 6
 key KEYCODE_BACK
-key KEYCODE_BACK
-shot 12_archivos_con_apk 2
+sleep 2
+adb shell am start -n $PKG/.MainActivity
+sleep 3
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+shot 12b_archivos_con_apk 2
 key KEYCODE_DPAD_CENTER
 shot 13_opciones_archivo 2
 key KEYCODE_BACK

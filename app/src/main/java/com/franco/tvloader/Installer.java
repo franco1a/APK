@@ -90,9 +90,11 @@ public final class Installer {
 
     static void install(MainActivity a, File apk) {
         if (!canInstall(a)) {
+            a.prefs.setPendingInstall(apk.getAbsolutePath());
             askPermission(a);
             return;
         }
+        a.prefs.setPendingInstall(null);
         a.toast("Preparando la instalación…");
         final Context app = a.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());

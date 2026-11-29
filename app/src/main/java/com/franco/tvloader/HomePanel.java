@@ -100,12 +100,29 @@ final class HomePanel extends Panel {
 
     private void updateCode() {
         if (code.length() == 0) {
-            codeText.setText("• • • • •");
+            codeText.setText("•••••");
             codeText.setTextColor(Ui.FAINT);
         } else {
             codeText.setText(code);
             codeText.setTextColor(Ui.TEXT);
         }
+        fitCode();
+    }
+
+    /** Ajusta el tamaño de los números para que siempre quepan en el recuadro. */
+    private void fitCode() {
+        codeText.post(() -> {
+            float avail = codeText.getWidth() - codeText.getPaddingLeft() - codeText.getPaddingRight();
+            if (avail <= 0) return;
+            float sp = 38;
+            float density = a.getResources().getDisplayMetrics().scaledDensity;
+            codeText.setTextSize(sp);
+            while (sp > 16 && codeText.getPaint().measureText(codeText.getText().toString())
+                    + codeText.getText().length() * 0.12f * sp * density > avail) {
+                sp -= 2;
+                codeText.setTextSize(sp);
+            }
+        });
     }
 
     private void goCode() {
