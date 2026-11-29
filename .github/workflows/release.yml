@@ -1,29 +1,34 @@
 name: Publicar actualización
 
-# Se ejecuta a mano (pestaña Actions → "Publicar actualización" → Run workflow).
-# Publica una versión oficial: las apps TVLoader instaladas la detectan y ofrecen actualizarse.
+# Cómo enviar una actualización a las apps instaladas:
+#   GitHub → Releases → "Draft a new release" → etiqueta nueva v1.1 (por ejemplo) →
+#   escribe las novedades → "Publish release".
+# Este flujo compila el APK, lo adjunta a esa versión y la marca como la más reciente.
+# Las apps TVLoader lo detectan y ofrecen actualizarse.
+#
+# También funciona subiendo una etiqueta: git tag -a v1.1 -m "novedades" && git push origin v1.1
+# Una etiqueta que termine en -test (v1.1-test) solo compila y prueba, sin publicar nada.
 on:
+  release:
+    types: [published]
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Número de versión que verán las personas (por ejemplo 1.1)'
+        description: 'Versión (por ejemplo 1.1)'
         required: true
       notes:
-        description: 'Novedades (se muestran en el aviso dentro de la app). Separa puntos con ;'
+        description: 'Novedades, separadas por ;'
         required: false
         default: 'Mejoras y correcciones.'
-      ref:
-        description: 'Rama o commit a publicar'
-        required: false
-        default: 'ccr-f7ccd071-sk9k2e'
-      publicar:
-        description: 'Publicar de verdad (si se desmarca, solo compila y prueba)'
-        type: boolean
-        required: false
-        default: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -31,45 +36,75 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Preparar
+        id: prep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -e
+          if [ "$EVENT" = workflow_dispatch ]; then TAG="v$INPUT_VERSION"; else TAG="${GITHUB_REF#refs/tags/}"; fi
+          VERSION="${TAG#v}"
+          case "$VERSION" in (*[!0-9A-Za-z.-]*|'') echo "Versión inválida: $VERSION"; exit 1;; esac
+          MODE=publish
+          case "$TAG" in (*-test) MODE=test;; esac
+          # Al crear una versión desde la web también llega el aviso de la etiqueta: lo ignoramos.
+          if [ "$EVENT" = push ] && [ "$MODE" = publish ] && gh release view "$TAG" > /dev/null 2>&1; then MODE=skip; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "vc=$(( $(date +%s) / 60 ))" >> "$GITHUB_OUTPUT"
+          echo "Etiqueta $TAG · versión $VERSION · modo $MODE"
 
       - uses: actions/setup-java@v5
+        if: steps.prep.outputs.mode != 'skip'
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Compilar y probar
-        id: build
-        env:
-          VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
+        if: steps.prep.outputs.mode != 'skip'
         run: |
-          set -e
-          case "$VERSION" in (*[!0-9A-Za-z.-]*|'') echo "Versión inválida: $VERSION"; exit 1;; esac
-          VC=$(( $(date +%s) / 60 ))
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease -Pvc=$VC -Pvn="$VERSION"
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease \
+            -Pvc=${{ steps.prep.outputs.vc }} -Pvn="${{ steps.prep.outputs.version }}"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk out/TVLoader.apk
-          {
-            echo "## Novedades"
-            echo "$NOTES" | tr ';' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /'
-            echo
-            echo "<!-- versionCode: $VC -->"
-          } > notes.md
-          cat notes.md
-          echo "vc=$VC" >> "$GITHUB_OUTPUT"
 
-      - name: Publicar versión oficial
-        if: ${{ inputs.publicar }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ inputs.version }}
-          name: TVLoader ${{ inputs.version }}
-          target_commitish: ${{ github.sha }}
-          prerelease: false
-          make_latest: 'true'
-          body_path: notes.md
-          files: out/TVLoader.apk
+      - name: Publicar
+        if: steps.prep.outputs.mode == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prep.outputs.tag }}
+          VERSION: ${{ steps.prep.outputs.version }}
+          VC: ${{ steps.prep.outputs.vc }}
+          EVENT: ${{ github.event_name }}
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          set -e
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Versión creada desde la web: conservamos las novedades escritas y añadimos el APK.
+            gh release view "$TAG" --json body -q .body | grep -v 'versionCode' > notes.md || true
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            echo "$INPUT_NOTES" | tr ';' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /' > notes.md
+          else
+            git tag -l --format='%(contents)' "$TAG" > notes.md
+          fi
+          [ -s notes.md ] || echo "Mejoras y correcciones." > notes.md
+          printf '\n<!-- versionCode: %s -->\n' "$VC" >> notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/TVLoader.apk --clobber
+            gh release edit "$TAG" --title "TVLoader $VERSION" --notes-file notes.md --prerelease=false --latest
+          else
+            gh release create "$TAG" out/TVLoader.apk --title "TVLoader $VERSION" --notes-file notes.md --latest --target "$GITHUB_SHA"
+          fi
+          echo "Publicada TVLoader $VERSION (versionCode $VC)"
+
+      - name: Resultado de la prueba
+        if: steps.prep.outputs.mode == 'test'
+        run: ls -la out/ && echo "Etiqueta de prueba: compilado y probado, no se publicó nada."
