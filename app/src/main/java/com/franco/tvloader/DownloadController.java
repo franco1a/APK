@@ -1,0 +1,117 @@
+package com.franco.tvloader;
+
+import java.io.File;
+
+/** Muestra el progreso de las descargas en una ventana dentro de la app. */
+final class DownloadController implements Downloader.Listener {
+    private final MainActivity a;
+    private final Object token = new Object();
+    private Downloader dl;
+    private Downloader.State shown;
+    private boolean autoInstalled;
+    private String ua, cookie, referer;
+
+    DownloadController(MainActivity a) {
+        this.a = a;
+    }
+
+    void start(String url, String ua, String cookie, String referer, String name) {
+        if (url == null) return;
+        this.ua = ua;
+        this.cookie = cookie;
+        this.referer = referer;
+        autoInstalled = false;
+        shown = null;
+        dl = Downloader.start(a, url, ua, cookie, referer, name);
+        dl.setListener(this);
+        build(dl);
+    }
+
+    /** Vuelve a mostrar la ventana de la descarga actual (desde el menú lateral). */
+    void reopen() {
+        if (dl != null) build(dl);
+    }
+
+    void detach() {
+        if (dl != null) dl.setListener(null);
+    }
+
+    @Override
+    public void onUpdate(Downloader d) {
+        if (d != dl || a.isFinishing()) return;
+        a.updateDownloadIndicator(d);
+        boolean mine = a.sheet.isOwnedBy(token);
+        boolean changed = d.state != shown;
+        if (changed && (mine || d.state == Downloader.State.DONE || d.state == Downloader.State.ERROR)) {
+            build(d);
+        } else if (mine && d.state == Downloader.State.RUNNING) {
+            progress(d);
+        }
+        if (changed && d.state == Downloader.State.DONE) a.filesChanged();
+        shown = d.state;
+    }
+
+    private void build(Downloader d) {
+        shown = d.state;
+        switch (d.state) {
+            case RUNNING:
+                a.sheet.open(R.drawable.ic_download, Ui.ACCENT, "Descargando",
+                                d.fileName != null ? d.fileName : "Conectando con el servidor…")
+                        .owner(token)
+                        .onCancel(() -> a.toast("La descarga continúa en segundo plano"))
+                        .buttons(false,
+                                new Sheet.Btn("Segundo plano", R.drawable.ic_arrow_back, Sheet.NORMAL,
+                                        () -> a.toast("La descarga continúa en segundo plano")),
+                                new Sheet.Btn("Cancelar", R.drawable.ic_close, Sheet.DANGER, () -> {
+                                    d.cancel();
+                                    a.toast("Descarga cancelada");
+                                }));
+                progress(d);
+                break;
+            case DONE: {
+                File f = d.file;
+                boolean apk = Util.isApk(f);
+                String label = apk ? Installer.apkLabel(a, f) : null;
+                a.sheet.open(Ui.typeIcon(f.getName()), Ui.typeColor(f.getName()), "Descarga completa", f.getName())
+                        .owner(token)
+                        .progress(false, 1000)
+                        .stats(Util.size(f.length()) + (label != null ? "   ·   " + label : ""))
+                        .buttons(false,
+                                new Sheet.Btn(apk ? "Instalar" : "Abrir", apk ? R.drawable.ic_download : R.drawable.ic_open,
+                                        Sheet.PRIMARY, () -> Installer.open(a, f)),
+                                new Sheet.Btn("Eliminar", R.drawable.ic_delete, Sheet.DANGER, () -> {
+                                    if (f.delete()) a.toast("Archivo eliminado");
+                                    a.filesChanged();
+                                }),
+                                new Sheet.Btn("Cerrar", R.drawable.ic_close, Sheet.NORMAL, null));
+                if (apk && !autoInstalled && a.prefs.autoInstall()) {
+                    autoInstalled = true;
+                    a.content.postDelayed(() -> Installer.install(a, f), 350);
+                }
+                break;
+            }
+            case ERROR:
+                a.sheet.open(R.drawable.ic_error, Ui.DANGER, "No se pudo descargar", d.error)
+                        .owner(token)
+                        .buttons(false,
+                                new Sheet.Btn("Reintentar", R.drawable.ic_refresh, Sheet.PRIMARY,
+                                        () -> start(d.url, ua, cookie, referer, d.fileName)),
+                                new Sheet.Btn("Cerrar", R.drawable.ic_close, Sheet.NORMAL, null));
+                break;
+            case CANCELLED:
+                if (a.sheet.isOwnedBy(token)) a.sheet.dismiss();
+                break;
+        }
+    }
+
+    private void progress(Downloader d) {
+        if (d.fileName != null) a.sheet.setMessage(d.fileName);
+        if (d.total > 0) {
+            a.sheet.progress(false, (int) (d.done * 1000 / d.total))
+                    .stats((d.done * 100 / d.total) + "%    ·    " + Util.size(d.done) + " de " + Util.size(d.total)
+                            + "    ·    " + Util.size(d.speed) + "/s");
+        } else {
+            a.sheet.progress(true, 0).stats(Util.size(d.done) + "    ·    " + Util.size(d.speed) + "/s");
+        }
+    }
+}

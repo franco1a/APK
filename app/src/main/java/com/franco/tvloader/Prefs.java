@@ -81,6 +81,10 @@ public final class Prefs {
         writeList("codes", l);
     }
 
+    public void clearHistory() {
+        sp.edit().remove("recents").remove("codes").apply();
+    }
+
     public void clearLists() {
         sp.edit().remove("favs").remove("recents").remove("codes").apply();
     }

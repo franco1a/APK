@@ -1,7 +1,6 @@
 package com.franco.tvloader;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -28,6 +27,15 @@ public final class Installer {
 
     public interface Listener {
         void onInstalled(String packageName, File apk);
+
+        void onInstallMessage(String message);
+    }
+
+    /** Muestra un aviso dentro de la app si está abierta; si no, un Toast normal. */
+    static void message(Context c, String msg) {
+        Listener l = listener;
+        if (l != null) l.onInstallMessage(msg);
+        else Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Pantalla que quiere saber cuándo termina una instalación. */
@@ -66,25 +74,26 @@ public final class Installer {
         Toast.makeText(a, "No se pudo abrir Ajustes", Toast.LENGTH_LONG).show();
     }
 
-    public static void askPermission(Activity a) {
+    static void askPermission(MainActivity a) {
+        boolean ok = canInstall(a);
         String tv = Prefs.isTv(a)
-                ? "\n\nEn Fire TV: Configuración → Mi Fire TV → Opciones para desarrolladores → Instalar apps desconocidas → TVLoader.\n"
-                + "En Google TV / Android TV: Ajustes → Apps → Seguridad y restricciones → Fuentes desconocidas → TVLoader."
+                ? "\n\nFire TV: Configuración › Mi Fire TV › Opciones para desarrolladores › Instalar apps desconocidas › TVLoader."
+                + "\nGoogle TV / Android TV: Ajustes › Apps › Seguridad y restricciones › Fuentes desconocidas › TVLoader."
                 : "";
-        new AlertDialog.Builder(a)
-                .setTitle("Permiso necesario")
-                .setMessage("Para instalar apps descargadas, permite que TVLoader instale apps desconocidas." + tv)
-                .setPositiveButton("Abrir ajustes", (d, w) -> openUnknownSourcesSettings(a))
-                .setNegativeButton("Ahora no", null)
-                .show();
+        a.sheet.open(R.drawable.ic_shield, Ui.ACCENT, ok ? "Permiso concedido" : "Permiso necesario",
+                        (ok ? "TVLoader ya puede instalar apps. Puedes revisarlo en los ajustes del sistema."
+                                : "Para instalar las apps que descargas, permite que TVLoader instale apps desconocidas.") + tv)
+                .buttons(false,
+                        new Sheet.Btn("Abrir ajustes", R.drawable.ic_settings, Sheet.PRIMARY, () -> openUnknownSourcesSettings(a)),
+                        new Sheet.Btn(ok ? "Cerrar" : "Ahora no", R.drawable.ic_close, Sheet.NORMAL, null));
     }
 
-    public static void install(Activity a, File apk) {
+    static void install(MainActivity a, File apk) {
         if (!canInstall(a)) {
             askPermission(a);
             return;
         }
-        Toast.makeText(a, "Preparando instalación…", Toast.LENGTH_SHORT).show();
+        a.toast("Preparando la instalación…");
         final Context app = a.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
@@ -139,7 +148,7 @@ public final class Installer {
         }
     }
 
-    public static void open(Activity a, File f) {
+    static void open(MainActivity a, File f) {
         if (Util.isApk(f)) {
             install(a, f);
             return;
@@ -150,7 +159,7 @@ public final class Installer {
         try {
             a.startActivity(Intent.createChooser(i, "Abrir con"));
         } catch (Exception e) {
-            Toast.makeText(a, "No hay ninguna app para abrir este tipo de archivo", Toast.LENGTH_LONG).show();
+            a.toast("No hay ninguna app para abrir este tipo de archivo");
         }
     }
 

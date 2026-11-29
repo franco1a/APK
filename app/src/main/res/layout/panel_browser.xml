@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/browserRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout android:id="@+id/toolbar"
+            android:layout_width="match_parent" android:layout_height="76dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:background="@drawable/toolbar_bg"
+            android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:clipChildren="false" android:clipToPadding="false">
+            <ImageButton android:id="@+id/bHome" style="@style/IconBtn"
+                android:src="@drawable/ic_home" android:contentDescription="Inicio de TVLoader" />
+            <ImageButton android:id="@+id/bBack" style="@style/IconBtn"
+                android:src="@drawable/ic_arrow_back" android:contentDescription="Atrás" />
+            <ImageButton android:id="@+id/bFwd" style="@style/IconBtn"
+                android:src="@drawable/ic_arrow_forward" android:contentDescription="Adelante" />
+            <ImageButton android:id="@+id/bReload" style="@style/IconBtn"
+                android:src="@drawable/ic_refresh" android:contentDescription="Recargar" />
+
+            <FrameLayout android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="52dp" android:layout_marginLeft="8dp" android:layout_marginRight="14dp">
+                <EditText android:id="@+id/address"
+                    android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:background="@drawable/input_bg"
+                    android:paddingLeft="46dp" android:paddingRight="16dp"
+                    android:textColor="@color/text" android:textSize="17sp"
+                    android:hint="Dirección, búsqueda o código"
+                    android:inputType="textUri" android:imeOptions="actionGo|flagNoExtractUi"
+                    android:singleLine="true" android:selectAllOnFocus="true" />
+                <ImageView android:id="@+id/addrIcon"
+                    android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_gravity="center_vertical" android:layout_marginLeft="17dp"
+                    android:src="@drawable/ic_globe" android:tint="@color/text_faint" />
+            </FrameLayout>
+
+            <ImageButton android:id="@+id/bFav" style="@style/IconBtn"
+                android:src="@drawable/ic_star_border" android:contentDescription="Favorito" />
+            <ImageButton android:id="@+id/bDownload" style="@style/IconBtn"
+                android:src="@drawable/ic_download" android:contentDescription="Descargar esta dirección" />
+            <ImageButton android:id="@+id/bCursor" style="@style/IconBtn"
+                android:src="@drawable/ic_mouse" android:contentDescription="Cursor" />
+            <ImageButton android:id="@+id/bMenu" style="@style/IconBtn"
+                android:layout_marginRight="0dp"
+                android:src="@drawable/ic_more" android:contentDescription="Más opciones" />
+        </LinearLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="3dp"
+            android:background="#FF0C1118">
+            <ProgressBar android:id="@+id/pageProgress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="3dp"
+                android:progressDrawable="@drawable/progress_bar" android:max="100" />
+        </FrameLayout>
+
+        <FrameLayout android:id="@+id/webFrame"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <WebView android:id="@+id/web"
+                android:layout_width="match_parent" android:layout_height="match_parent" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <TextView android:id="@+id/hint"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="28dp"
+        android:background="@drawable/hint_bg"
+        android:paddingLeft="24dp" android:paddingRight="24dp"
+        android:paddingTop="12dp" android:paddingBottom="12dp"
+        android:textSize="15sp" android:textColor="@color/text" android:elevation="10dp"
+        android:visibility="gone" />
+
+    <FrameLayout android:id="@+id/fullscreen"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#FF000000" android:visibility="gone" />
+
+    <ImageView android:id="@+id/cursor"
+        android:layout_width="30dp" android:layout_height="30dp"
+        android:src="@drawable/cursor" android:visibility="gone" android:elevation="16dp"
+        android:focusable="false" android:clickable="false" />
+</FrameLayout>

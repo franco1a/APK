@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="58dp"
+    android:orientation="horizontal" android:gravity="center"
+    android:paddingLeft="22dp" android:paddingRight="24dp"
+    android:background="@drawable/btn_bg"
+    android:focusable="true" android:clickable="true">
+    <ImageView android:id="@+id/baIcon"
+        android:layout_width="22dp" android:layout_height="22dp"
+        android:tint="@color/btn_fg" android:duplicateParentState="true" />
+    <TextView android:id="@+id/baLabel"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginLeft="10dp" android:textSize="17sp" android:singleLine="true"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/btn_fg" android:duplicateParentState="true" />
+</LinearLayout>

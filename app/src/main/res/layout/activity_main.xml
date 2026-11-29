@@ -1,87 +1,133 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/appRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent">
 
     <LinearLayout
-        android:id="@+id/content"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="24dp" android:paddingRight="24dp"
-        android:paddingTop="24dp" android:paddingBottom="24dp">
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="horizontal">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical">
-            <ImageView android:layout_width="48dp" android:layout_height="48dp"
-                android:src="@mipmap/ic_launcher" />
-            <TextView android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="wrap_content" android:layout_marginLeft="12dp"
-                android:text="@string/app_name" android:textSize="28sp" android:textStyle="bold" />
-            <Button android:id="@+id/btnSettings" style="@style/Btn"
-                android:layout_width="wrap_content" android:text="⚙  Ajustes" />
-        </LinearLayout>
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="Escribe un código (ej. 12345), una dirección web o el enlace de un archivo"
-            android:textColor="@color/text_dim" android:textSize="16sp" />
-
-        <EditText android:id="@+id/urlInput"
-            android:layout_width="match_parent" android:layout_height="60dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/input_bg"
+        <LinearLayout android:id="@+id/sidebar"
+            android:layout_width="@dimen/side_w" android:layout_height="match_parent"
+            android:orientation="vertical" android:background="@color/side_bg"
             android:paddingLeft="16dp" android:paddingRight="16dp"
-            android:hint="Código o https://"
-            android:textColorHint="#FF5D6B78"
-            android:textColor="@color/text" android:textSize="20sp"
-            android:inputType="textUri" android:imeOptions="actionGo"
-            android:singleLine="true" android:selectAllOnFocus="true" />
+            android:paddingTop="32dp" android:paddingBottom="24dp"
+            android:clipChildren="false" android:clipToPadding="false">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="14dp" android:orientation="horizontal">
-            <Button android:id="@+id/btnGo" style="@style/Btn.Accent"
-                android:layout_width="0dp" android:layout_weight="1"
-                android:layout_marginRight="10dp" android:text="Ir" />
-            <Button android:id="@+id/btnDownload" style="@style/Btn"
-                android:layout_width="0dp" android:layout_weight="1"
-                android:layout_marginRight="10dp" android:text="⬇  Descargar directo" />
-            <Button android:id="@+id/btnBrowser" style="@style/Btn"
-                android:layout_width="0dp" android:layout_weight="1"
-                android:text="🌐  Navegador" />
+            <LinearLayout android:id="@+id/brand"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingLeft="8dp" android:layout_marginBottom="36dp">
+                <ImageView android:layout_width="40dp" android:layout_height="40dp"
+                    android:src="@mipmap/ic_launcher" />
+                <LinearLayout android:id="@+id/brandText"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginLeft="12dp" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/app_name" android:textSize="20sp"
+                        android:fontFamily="sans-serif-medium" android:textColor="@color/text" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Descargas para TV" android:textSize="12sp"
+                        android:textColor="@color/text_faint" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/navList"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+            <LinearLayout android:id="@+id/navDownload"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:visibility="gone"
+                android:background="@drawable/row_bg" android:focusable="true" android:clickable="true"
+                android:padding="14dp" android:layout_marginBottom="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:src="@drawable/ic_download" android:tint="@color/accent" />
+                    <TextView android:id="@+id/navDownloadText"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:layout_marginLeft="10dp" android:textSize="14sp" android:singleLine="true"
+                        android:fontFamily="sans-serif-medium" android:textColor="@color/text" />
+                </LinearLayout>
+                <ProgressBar android:id="@+id/navDownloadBar"
+                    style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                    android:layout_width="match_parent" android:layout_height="6dp"
+                    android:layout_marginTop="10dp" android:max="1000"
+                    android:progressDrawable="@drawable/progress_bar" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/navVersion"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingLeft="8dp" android:textSize="12sp" android:textColor="@color/text_faint" />
         </LinearLayout>
 
-        <Button android:id="@+id/btnFiles" style="@style/Btn"
-            android:layout_width="match_parent" android:layout_marginTop="10dp"
-            android:text="📁  Mis archivos descargados" />
-
-        <TextView android:id="@+id/codeTitle"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" android:text="Códigos recientes"
-            android:textSize="20sp" android:textStyle="bold" android:visibility="gone" />
-        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:scrollbars="none">
-            <LinearLayout android:id="@+id/codeList"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" android:text="Favoritos"
-            android:textSize="20sp" android:textStyle="bold" />
-        <TextView android:id="@+id/favEmpty"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Aún no tienes favoritos. Ábrelos desde el navegador con ★."
-            android:textColor="@color/text_dim" />
-        <LinearLayout android:id="@+id/favList"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:orientation="vertical" />
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:text="Recientes"
-            android:textSize="20sp" android:textStyle="bold" />
-        <LinearLayout android:id="@+id/recentList"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:orientation="vertical" />
+        <FrameLayout android:id="@+id/content"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:clipChildren="false" />
     </LinearLayout>
-</ScrollView>
+
+    <TextView android:id="@+id/snack"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="36dp"
+        android:background="@drawable/snack_bg" android:paddingLeft="26dp" android:paddingRight="26dp"
+        android:paddingTop="14dp" android:paddingBottom="14dp" android:maxWidth="640dp"
+        android:textSize="16sp" android:textColor="@color/text" android:gravity="center"
+        android:elevation="12dp" android:visibility="gone" />
+
+    <FrameLayout android:id="@+id/sheetRoot"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@color/scrim" android:visibility="gone"
+        android:clickable="true" android:elevation="20dp">
+
+        <LinearLayout android:id="@+id/sheetCard"
+            android:layout_width="560dp" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:orientation="vertical"
+            android:background="@drawable/sheet_bg" android:clickable="true"
+            android:padding="30dp" android:elevation="24dp"
+            android:clipChildren="false" android:clipToPadding="false">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <FrameLayout android:id="@+id/sheetIconBox"
+                    android:layout_width="60dp" android:layout_height="60dp">
+                    <ImageView android:id="@+id/sheetIcon"
+                        android:layout_width="30dp" android:layout_height="30dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:layout_marginLeft="18dp"
+                    android:orientation="vertical">
+                    <TextView android:id="@+id/sheetTitle"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textSize="24sp" android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text" />
+                    <TextView android:id="@+id/sheetMessage"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:textSize="15sp"
+                        android:textColor="@color/text_dim" android:maxLines="6"
+                        android:ellipsize="end" android:lineSpacingExtra="2dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <ProgressBar android:id="@+id/sheetProgress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="10dp"
+                android:layout_marginTop="26dp" android:max="1000"
+                android:progressDrawable="@drawable/progress_bar"
+                android:indeterminateTint="@color/accent" android:visibility="gone" />
+            <TextView android:id="@+id/sheetStats"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:textSize="15sp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/text_dim" android:visibility="gone" />
+
+            <LinearLayout android:id="@+id/sheetButtons"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="28dp" android:orientation="horizontal"
+                android:clipChildren="false" android:clipToPadding="false" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

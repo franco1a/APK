@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeScroll"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:scrollbars="none"
+    android:clipChildren="false" android:clipToPadding="false">
+
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/panel_pad_h" android:paddingRight="@dimen/panel_pad_h"
+    android:paddingTop="@dimen/panel_pad_v" android:paddingBottom="@dimen/panel_pad_v"
+    android:clipChildren="false" android:clipToPadding="false">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/greeting" style="@style/Title"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Hola" />
+            <TextView style="@style/Subtitle"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Introduce un código o una dirección para empezar" />
+        </LinearLayout>
+        <TextClock android:id="@+id/clock"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format12Hour="h:mm a" android:format24Hour="HH:mm"
+            android:textSize="30sp" android:fontFamily="sans-serif-light"
+            android:textColor="@color/text" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/homeRow"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="28dp" android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:clipChildren="false" android:clipToPadding="false">
+
+        <!-- Tarjeta del código -->
+        <LinearLayout android:id="@+id/cardCode"
+            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:background="@drawable/card_bg" android:padding="24dp"
+            android:clipChildren="false" android:clipToPadding="false">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="18dp" android:layout_height="18dp"
+                    android:src="@drawable/ic_dialpad" android:tint="@color/accent" />
+                <TextView style="@style/Label" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginLeft="10dp"
+                    android:text="Código" />
+            </LinearLayout>
+
+            <FrameLayout android:layout_width="match_parent" android:layout_height="78dp"
+                android:layout_marginTop="14dp" android:layout_marginBottom="10dp"
+                android:layout_marginLeft="5dp" android:layout_marginRight="5dp"
+                android:background="@drawable/display_bg">
+                <TextView android:id="@+id/codeText"
+                    android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:gravity="center" android:textSize="38sp" android:letterSpacing="0.25"
+                    android:fontFamily="sans-serif-medium" android:singleLine="true" />
+            </FrameLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:clipChildren="false">
+            <Button android:id="@+id/k1" style="@style/Key" android:text="1" />
+            <Button android:id="@+id/k2" style="@style/Key" android:text="2" />
+            <Button android:id="@+id/k3" style="@style/Key" android:text="3" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:clipChildren="false">
+            <Button android:id="@+id/k4" style="@style/Key" android:text="4" />
+            <Button android:id="@+id/k5" style="@style/Key" android:text="5" />
+            <Button android:id="@+id/k6" style="@style/Key" android:text="6" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:clipChildren="false">
+            <Button android:id="@+id/k7" style="@style/Key" android:text="7" />
+            <Button android:id="@+id/k8" style="@style/Key" android:text="8" />
+            <Button android:id="@+id/k9" style="@style/Key" android:text="9" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:clipChildren="false">
+            <ImageButton android:id="@+id/kDel" style="@style/Key" android:src="@drawable/ic_backspace"
+                android:tint="@color/key_fg" android:scaleType="center" android:contentDescription="Borrar" />
+            <Button android:id="@+id/k0" style="@style/Key" android:text="0" />
+            <Button android:id="@+id/kGo" style="@style/Key" android:text="Ir"
+                android:background="@drawable/btn_accent_bg" android:textColor="@color/accent_fg" />
+        </LinearLayout>
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:gravity="center"
+                android:textSize="13sp" android:textColor="@color/text_faint"
+                android:text="También puedes usar los números de tu control remoto" />
+        </LinearLayout>
+
+        <View android:id="@+id/homeGap" android:layout_width="24dp" android:layout_height="24dp" />
+
+        <!-- Tarjeta de dirección y accesos -->
+        <LinearLayout android:id="@+id/cardUrl"
+            android:layout_width="0dp" android:layout_weight="1.35"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:background="@drawable/card_bg" android:padding="24dp"
+            android:clipChildren="false" android:clipToPadding="false">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="18dp" android:layout_height="18dp"
+                    android:src="@drawable/ic_globe" android:tint="@color/accent" />
+                <TextView style="@style/Label" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginLeft="10dp"
+                    android:text="Dirección web o enlace de archivo" />
+            </LinearLayout>
+
+            <FrameLayout android:layout_width="match_parent" android:layout_height="62dp"
+                android:layout_marginTop="14dp">
+                <EditText android:id="@+id/urlInput"
+                    android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:background="@drawable/input_bg"
+                    android:paddingLeft="52dp" android:paddingRight="16dp"
+                    android:hint="Escribe una dirección o búsqueda"
+                    android:textColor="@color/text" android:textSize="19sp"
+                    android:inputType="textUri" android:imeOptions="actionGo|flagNoExtractUi"
+                    android:singleLine="true" android:selectAllOnFocus="true" />
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_gravity="center_vertical" android:layout_marginLeft="18dp"
+                    android:src="@drawable/ic_search" android:tint="@color/text_faint" />
+            </FrameLayout>
+
+            <LinearLayout android:id="@+id/urlActions"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:orientation="horizontal"
+                android:clipChildren="false" />
+
+            <TextView style="@style/Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="28dp"
+                android:text="Códigos recientes" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:scrollbars="none"
+                android:clipChildren="false" android:clipToPadding="false">
+                <LinearLayout android:id="@+id/recentCodes"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="4dp"
+                    android:clipChildren="false" android:clipToPadding="false" />
+            </HorizontalScrollView>
+            <TextView android:id="@+id/codesEmpty"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textColor="@color/text_faint"
+                android:text="Los códigos que uses aparecerán aquí" />
+
+            <TextView style="@style/Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="24dp"
+                android:text="Favoritos" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:scrollbars="none"
+                android:clipChildren="false" android:clipToPadding="false">
+                <LinearLayout android:id="@+id/favTiles"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="4dp"
+                    android:clipChildren="false" android:clipToPadding="false" />
+            </HorizontalScrollView>
+            <TextView android:id="@+id/favsEmpty"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textColor="@color/text_faint"
+                android:text="Marca páginas con la estrella del navegador para verlas aquí" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>

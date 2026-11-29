@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
-import android.widget.Toast;
 
 import java.io.File;
 
@@ -25,7 +24,7 @@ public class InstallReceiver extends BroadcastReceiver {
                     try {
                         c.startActivity(confirm);
                     } catch (Exception e) {
-                        Toast.makeText(c, "No se pudo mostrar el instalador", Toast.LENGTH_LONG).show();
+                        Installer.message(c, "No se pudo mostrar el instalador");
                     }
                 }
                 break;
@@ -33,32 +32,33 @@ public class InstallReceiver extends BroadcastReceiver {
             case PackageInstaller.STATUS_SUCCESS: {
                 String pkg = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME);
                 File apk = path == null ? null : new File(path);
-                Toast.makeText(c, "✔ App instalada", Toast.LENGTH_LONG).show();
+                
                 if (apk != null && new Prefs(c).deleteAfterInstall() && apk.delete()) {
-                    Toast.makeText(c, "APK eliminado para liberar espacio", Toast.LENGTH_SHORT).show();
+                    Installer.message(c, "APK eliminado para liberar espacio");
                 }
                 Installer.Listener l = Installer.listener;
                 if (l != null) l.onInstalled(pkg, apk);
+                else android.widget.Toast.makeText(c, "App instalada", android.widget.Toast.LENGTH_LONG).show();
                 break;
             }
             case PackageInstaller.STATUS_FAILURE_ABORTED:
-                Toast.makeText(c, "Instalación cancelada", Toast.LENGTH_SHORT).show();
+                Installer.message(c, "Instalación cancelada");
                 break;
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
-                Toast.makeText(c, "Conflicto: ya hay una versión firmada con otra llave. Desinstálala primero.", Toast.LENGTH_LONG).show();
+                Installer.message(c, "Conflicto: ya hay una versión firmada con otra llave. Desinstálala primero.");
                 break;
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
-                Toast.makeText(c, "Esta app no es compatible con este dispositivo", Toast.LENGTH_LONG).show();
+                Installer.message(c, "Esta app no es compatible con este dispositivo");
                 break;
             case PackageInstaller.STATUS_FAILURE_STORAGE:
-                Toast.makeText(c, "No hay espacio suficiente", Toast.LENGTH_LONG).show();
+                Installer.message(c, "No hay espacio suficiente");
                 break;
             case PackageInstaller.STATUS_FAILURE_INVALID:
-                Toast.makeText(c, "El APK está dañado o incompleto", Toast.LENGTH_LONG).show();
+                Installer.message(c, "El APK está dañado o incompleto");
                 break;
             default: {
                 String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                Toast.makeText(c, "Error al instalar" + (msg != null ? ": " + msg : ""), Toast.LENGTH_LONG).show();
+                Installer.message(c, "Error al instalar" + (msg != null ? ": " + msg : ""));
             }
         }
     }

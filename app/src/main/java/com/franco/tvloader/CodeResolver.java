@@ -1,11 +1,7 @@
 package com.franco.tvloader;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
-import android.widget.Toast;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -51,43 +47,32 @@ public final class CodeResolver {
         String error;
     }
 
-    /** Si el texto es un código lo resuelve y abre el resultado. Devuelve true si se encargó. */
-    public static boolean handle(Activity a, String input) {
+    /** Si el texto es un código lo resuelve y abre el resultado dentro de la app. */
+    static boolean handle(MainActivity a, String input) {
         String code = codeOf(input);
         if (code == null) return false;
-        new Prefs(a).addRecentCode(code);
-
-        AlertDialog dialog = new AlertDialog.Builder(a)
-                .setTitle("Código " + code)
-                .setMessage("Buscando el enlace…")
-                .setNegativeButton("Cancelar", null)
-                .create();
-        final boolean[] cancelled = {false};
-        dialog.setOnDismissListener(d -> cancelled[0] = true);
-        dialog.show();
+        a.prefs.addRecentCode(code);
+        final Object token = new Object();
+        a.sheet.open(R.drawable.ic_dialpad, Ui.ACCENT, "Código " + code, "Buscando a dónde apunta este código…")
+                .owner(token)
+                .progress(true, 0)
+                .buttons(false, new Sheet.Btn("Cancelar", R.drawable.ic_close, Sheet.NORMAL, null));
 
         Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             Result r = resolve(code);
             main.post(() -> {
-                if (cancelled[0] || a.isFinishing()) return;
-                dialog.setOnDismissListener(null);
-                dialog.dismiss();
+                if (a.isFinishing() || !a.sheet.isOwnedBy(token)) return; // cancelado
                 if (r.error != null) {
-                    new AlertDialog.Builder(a).setTitle("Código " + code).setMessage(r.error)
-                            .setPositiveButton("Aceptar", null).show();
+                    a.sheet.open(R.drawable.ic_error, Ui.DANGER, "Código " + code, r.error)
+                            .buttons(false, new Sheet.Btn("Entendido", R.drawable.ic_check, Sheet.PRIMARY, null));
                     return;
                 }
-                new Prefs(a).addRecent(r.url);
-                if (r.isFile) {
-                    a.startActivity(new Intent(a, DownloadActivity.class)
-                            .putExtra(DownloadActivity.EXTRA_URL, r.url)
-                            .putExtra(DownloadActivity.EXTRA_NAME, r.name));
-                } else if (a instanceof BrowserActivity) {
-                    ((BrowserActivity) a).load(r.url);
-                } else {
-                    a.startActivity(new Intent(a, BrowserActivity.class).putExtra(BrowserActivity.EXTRA_URL, r.url));
-                }
+                a.sheet.dismiss();
+                a.codeResolved();
+                a.prefs.addRecent(r.url);
+                if (r.isFile) a.downloads.start(r.url, null, null, null, r.name);
+                else a.openBrowser(r.url);
             });
         }, "codigo").start();
         return true;
