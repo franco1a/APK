@@ -5,31 +5,35 @@ escribe una dirección, navega, descarga archivos e instala APKs, todo con el co
 
 ## Qué hace
 
-- **Códigos numéricos**: escribe el mismo código que usarías en Downloader (por ejemplo
-  `28907`) y TVLoader lo resuelve con el acortador público `aftv.news`, saltándose la cuenta
-  regresiva: si el código apunta a un archivo lo descarga, si apunta a una página la abre.
-  También funcionan `aftv.news/12345` y los enlaces a códigos dentro de páginas web.
-  Los últimos códigos usados aparecen como botones en el inicio.
-- **Barra de direcciones** grande en la pantalla de inicio. Si el enlace es un archivo
-  (`.apk`, `.zip`, `.mp4`…) lo descarga; si es una página, la abre en el navegador; si es
-  texto, lo busca en Google.
-- **Navegador integrado** con **cursor para control remoto**: flechas mueven el cursor,
-  OK hace clic, al llegar al borde la página se desplaza. ⏪/⏩ (o canal ±) avanzan página
-  por página; ≡ abre el menú. En celulares el cursor viene apagado y se usa el táctil.
-- **Descargas** con progreso, velocidad y tamaño; siguen en segundo plano si sales.
-  Los enlaces de Dropbox y Google Drive se convierten solos a descarga directa.
-- **Instalación de APKs** con el instalador del sistema (se abre solo al terminar, se
-  puede desactivar). Si falta el permiso de "apps desconocidas", la app explica dónde
-  activarlo y abre los ajustes.
-- **Mis archivos**: instalar, abrir, abrir la app ya instalada, desinstalar o borrar.
-- **Favoritos** (★ en el navegador) y **recientes** en la pantalla de inicio.
-- Video a pantalla completa, modo escritorio, zoom, borrar cookies/caché.
-- Aparece en el lanzador de Android TV / Google TV / Fire TV (con banner) y en el de celular.
+Todo ocurre dentro de una sola pantalla con menú lateral (Inicio, Navegador, Mis archivos,
+Favoritos, Ajustes), pensada para el control remoto: cada elemento con foco crece, se
+ilumina y nunca se pierde el foco.
+
+- **Inicio con teclado numérico**: escribe el mismo código que usarías en Downloader
+  (por ejemplo `28907`) con el teclado en pantalla o con los números del control, y pulsa
+  **Ir**. TVLoader lo resuelve con el acortador público `aftv.news` (sin la cuenta
+  regresiva): si apunta a un archivo lo descarga, si apunta a una página la abre en el
+  navegador integrado. Atrás desde esa página vuelve al inicio de la app.
+  También hay una barra para escribir direcciones, los últimos códigos usados y tus favoritos.
+- **Navegador integrado** con **cursor para control remoto**: flechas mueven el cursor (al
+  mantenerlas acelera), OK hace clic, en los bordes la página se desplaza, ⏪/⏩ pasan
+  página, ≡ abre las opciones. Al pasar por los botones de la barra se muestra qué hace
+  cada uno. En celulares el cursor viene apagado y se usa el táctil.
+- **Descargas** en una ventana dentro de la app con progreso, velocidad y tamaño; pueden
+  seguir en segundo plano (el menú lateral muestra el porcentaje). Dropbox y Google Drive
+  se convierten solos a descarga directa.
+- **Instalación de APKs** con el instalador del sistema, automática al terminar. Si falta
+  el permiso de "apps desconocidas", la app explica dónde activarlo; al volver con el
+  permiso concedido, la instalación continúa sola.
+- **Mis archivos**: instalar, abrir la app, desinstalar o eliminar.
+- **Ajustes** con interruptores grandes; errores y avisos en español.
 
 ## Descargar el APK
 
-Cada push compila la app en GitHub Actions y publica `TVLoader.apk` en
-**Releases** del repositorio (también queda como artefacto de la ejecución).
+Cada push compila la app en GitHub Actions, ejecuta las pruebas (incluida una contra el
+servicio real de códigos), publica `TVLoader.apk` en **Releases** y, en un emulador de
+Android TV 1080p, maneja la app con teclas del control y sube capturas de pantalla a la
+misma versión.
 
 ## Instalarla por primera vez
 

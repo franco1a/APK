@@ -273,7 +273,7 @@ final class BrowserPanel extends Panel {
 
     private void moveCursor(int dx, int dy, int repeat) {
         float d = a.getResources().getDisplayMetrics().density;
-        float step = d * Math.min(9 + repeat * 3.2f, 42);
+        float step = d * Math.min(13 + repeat * 3.5f, 46);
         View frame = root.findViewById(R.id.webFrame);
         float webTop = frame.getTop();
         float nx = cx + dx * step, ny = cy + dy * step;
