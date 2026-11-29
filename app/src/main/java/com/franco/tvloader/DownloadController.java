@@ -128,11 +128,15 @@ final class DownloadController implements Downloader.Listener {
                 break;
             }
             case ERROR:
-                a.sheet.open(R.drawable.ic_error, Ui.DANGER, "No se pudo descargar", d.error)
+                a.sheet.open(R.drawable.ic_error, Ui.DANGER,
+                                d.isWebPage ? "Este enlace es una página" : "No se pudo descargar", d.error)
                         .owner(token)
                         .buttons(false,
-                                new Sheet.Btn("Reintentar", R.drawable.ic_refresh, Sheet.PRIMARY,
-                                        () -> start(d.url, ua, cookie, referer, d.fileName)),
+                                d.isWebPage
+                                        ? new Sheet.Btn("Abrir en el navegador", R.drawable.ic_globe, Sheet.PRIMARY,
+                                                () -> a.openBrowser(d.url))
+                                        : new Sheet.Btn("Reintentar", R.drawable.ic_refresh, Sheet.PRIMARY,
+                                                () -> start(d.url, ua, cookie, referer, d.fileName)),
                                 new Sheet.Btn("Cerrar", R.drawable.ic_close, Sheet.NORMAL, null));
                 break;
             case CANCELLED:
@@ -142,7 +146,9 @@ final class DownloadController implements Downloader.Listener {
     }
 
     private void progress(Downloader d) {
-        if (d.fileName != null) a.sheet.setMessage(d.fileName);
+        String msg = d.fileName != null ? d.fileName : "Conectando con el servidor…";
+        if (d.status != null && !d.status.isEmpty()) msg += "\n" + d.status;
+        a.sheet.setMessage(msg);
         if (d.total > 0) {
             a.sheet.progress(false, (int) (d.done * 1000 / d.total))
                     .stats((d.done * 100 / d.total) + "%    ·    " + Util.size(d.done) + " de " + Util.size(d.total)

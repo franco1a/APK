@@ -9,10 +9,6 @@ import android.os.Looper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -104,27 +100,20 @@ final class Updater {
             String error = null;
             boolean none = false;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(LATEST_API).openConnection();
-                c.setConnectTimeout(12000);
-                c.setReadTimeout(15000);
-                c.setRequestProperty("Accept", "application/vnd.github+json");
-                c.setRequestProperty("User-Agent", "TVLoader-updater");
-                int code = c.getResponseCode();
-                if (code == 404) {
-                    none = true; // todavía no se ha publicado ninguna versión oficial
-                } else if (code >= 400) {
-                    error = "El servidor de actualizaciones respondió con error " + code + ".";
-                } else {
-                    try (InputStream in = c.getInputStream()) {
-                        ByteArrayOutputStream b = new ByteArrayOutputStream();
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-                        info = parse(b.toString("UTF-8"));
+                okhttp3.Request req = new okhttp3.Request.Builder().url(LATEST_API)
+                        .header("Accept", "application/vnd.github+json")
+                        .header("User-Agent", "TVLoader-updater").build();
+                try (okhttp3.Response resp = HttpCore.client().newCall(req).execute()) {
+                    int code = resp.code();
+                    if (code == 404) {
+                        none = true; // todavía no se ha publicado ninguna versión oficial
+                    } else if (code >= 400) {
+                        error = "El servidor de actualizaciones respondió con error " + code + ".";
+                    } else {
+                        info = parse(resp.body() != null ? resp.body().string() : "");
+                        if (info == null) none = true;
                     }
-                    if (info == null) none = true;
                 }
-                c.disconnect();
             } catch (Exception e) {
                 error = Downloader.friendly(e);
             }

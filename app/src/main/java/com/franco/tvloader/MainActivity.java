@@ -53,6 +53,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
         prefs = new Prefs(this);
+        Net.init(this);
         content = findViewById(R.id.content);
         sidebar = findViewById(R.id.sidebar);
         snack = findViewById(R.id.snack);

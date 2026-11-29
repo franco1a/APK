@@ -3,9 +3,6 @@ package com.franco.tvloader;
 import android.os.Handler;
 import android.os.Looper;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -78,98 +75,72 @@ public final class CodeResolver {
         return true;
     }
 
-    private static boolean isShortener(URL u) {
-        String h = u.getHost().toLowerCase(Locale.ROOT);
+    private static boolean isShortener(String host) {
+        String h = host.toLowerCase(Locale.ROOT);
         return h.equals("aftv.news") || h.endsWith(".aftv.news")
                 || h.equals("aftvnews.com") || h.endsWith(".aftvnews.com");
     }
 
     private static Result resolve(String code) {
         Result r = new Result();
+        okhttp3.OkHttpClient client = HttpCore.noRedirects();
         try {
-            URL u = new URL("https://aftv.news/" + code);
+            okhttp3.HttpUrl u = okhttp3.HttpUrl.get("https://aftv.news/" + code);
             for (int hop = 0; hop < 20; hop++) {
-                HttpURLConnection c = (HttpURLConnection) u.openConnection();
-                c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", Downloader.DEFAULT_UA);
-                c.setRequestProperty("Accept", "*/*");
-                c.setRequestProperty("Accept-Encoding", "identity");
-                int status = c.getResponseCode();
-
-                if (status >= 300 && status < 400) {
-                    String loc = c.getHeaderField("Location");
-                    c.disconnect();
-                    if (loc == null) break;
-                    u = new URL(u, loc);
-                    continue;
-                }
-                if (status == 404 || status == 410) {
-                    c.disconnect();
-                    if (isShortener(u)) { r.error = "Ese código no existe o fue desactivado."; return r; }
-                    r.error = "El enlace del código ya no funciona (error " + status + ").";
-                    return r;
-                }
-
-                String type = c.getContentType() == null ? "" : c.getContentType().toLowerCase(Locale.ROOT);
-                String cd = c.getHeaderField("Content-Disposition");
-                boolean html = type.startsWith("text/html") || type.startsWith("application/xhtml");
-                boolean attachment = cd != null && cd.toLowerCase(Locale.ROOT).contains("attachment");
-
-                if (status < 400 && (!html || attachment)) {
-                    c.disconnect(); // es un archivo: lo descargamos con la pantalla de descargas
-                    r.url = u.toString();
-                    r.isFile = true;
-                    r.name = android.webkit.URLUtil.guessFileName(r.url, cd, c.getContentType());
-                    return r;
-                }
-
-                if (html && isShortener(u)) {
-                    // Algunas páginas del acortador redirigen con HTML/JS en vez de cabeceras.
-                    String body = readSome(c);
-                    c.disconnect();
-                    String next = findRedirect(body);
-                    if (next != null) {
-                        u = new URL(u, next);
+                okhttp3.Request req = new okhttp3.Request.Builder().url(u)
+                        .header("User-Agent", HttpCore.UA).header("Accept", "*/*").build();
+                try (okhttp3.Response resp = client.newCall(req).execute()) {
+                    int status = resp.code();
+                    if (status >= 300 && status < 400) {
+                        String loc = resp.header("Location");
+                        okhttp3.HttpUrl next = loc == null ? null : u.resolve(loc);
+                        if (next == null) break;
+                        u = next;
                         continue;
                     }
-                    r.error = "El código " + code + " no existe o fue desactivado.\n\nRevisa que esté bien escrito.";
+                    boolean shortener = isShortener(u.host());
+                    if (status == 404 || status == 410) {
+                        r.error = shortener ? "Ese código no existe o fue desactivado."
+                                : "El enlace del código ya no funciona (error " + status + ").";
+                        return r;
+                    }
+                    okhttp3.ResponseBody body = resp.body();
+                    okhttp3.MediaType type = body == null ? null : body.contentType();
+                    String cd = resp.header("Content-Disposition");
+                    boolean html = FetchEngine.isHtml(type);
+                    boolean attachment = cd != null && cd.toLowerCase(Locale.ROOT).contains("attachment");
+                    if (status < 400 && (!html || attachment)) {
+                        r.url = u.toString();
+                        r.isFile = true;
+                        r.name = FetchEngine.pickName(cd, null, r.url, type);
+                        return r;
+                    }
+                    if (html && shortener) {
+                        String next = findRedirect(body == null ? "" : body.string());
+                        if (next != null) {
+                            okhttp3.HttpUrl nu = u.resolve(next);
+                            if (nu != null) { u = nu; continue; }
+                        }
+                        r.error = "El código " + code + " no existe o fue desactivado.\n\nRevisa que esté bien escrito.";
+                        return r;
+                    }
+                    if (status >= 400 && status != 403) {
+                        r.error = "El servidor del enlace respondió con error " + status + ".";
+                        return r;
+                    }
+                    r.url = u.toString();
+                    r.isFile = !html && Util.looksLikeFile(r.url);
                     return r;
                 }
-
-                c.disconnect();
-                if (status >= 400 && status != 403) {
-                    r.error = "El servidor del enlace respondió con error " + status + ".";
-                    return r;
-                }
-                // Es una página web (o el sitio bloquea clientes que no son navegador): la abrimos.
-                r.url = u.toString();
-                r.isFile = !html && Util.looksLikeFile(r.url);
-                return r;
             }
             r.url = u.toString();
             r.isFile = Util.looksLikeFile(r.url);
         } catch (java.net.UnknownHostException e) {
             r.error = "Sin conexión a Internet, o no se pudo contactar el servicio de códigos.";
         } catch (Exception e) {
-            r.error = Downloader.friendly(e);
+            r.error = FetchEngine.friendly(e);
         }
         return r;
-    }
-
-    private static String readSome(HttpURLConnection c) {
-        try {
-            InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
-            if (in == null) return "";
-            byte[] buf = new byte[512 * 1024];
-            int total = 0, n;
-            while (total < buf.length && (n = in.read(buf, total, buf.length - total)) > 0) total += n;
-            in.close();
-            return new String(buf, 0, total, "UTF-8");
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     /** Busca a dónde apunta una página de redirección. Paquete-privado para poder probarlo. */

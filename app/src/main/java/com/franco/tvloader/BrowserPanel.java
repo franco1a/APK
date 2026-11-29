@@ -445,7 +445,83 @@ final class BrowserPanel extends Panel {
         addrIcon.setImageResource(url != null && url.startsWith("https://") ? R.drawable.ic_lock : R.drawable.ic_globe);
     }
 
+    private final java.util.Set<String> retriedHosts = new java.util.HashSet<>();
+
+    /** Carga una petición del navegador por la conexión propia (DNS seguro) cuando el DNS normal la bloquea. */
+    private android.webkit.WebResourceResponse proxied(WebResourceRequest req) {
+        okhttp3.Response resp = null;
+        try {
+            String url = req.getUrl().toString();
+            okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url);
+            java.util.Map<String, String> h = req.getRequestHeaders();
+            if (h != null) for (java.util.Map.Entry<String, String> e : h.entrySet()) {
+                if (e.getKey() == null || e.getValue() == null) continue;
+                String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
+                if (k.equals("accept-encoding")) continue; // okhttp descomprime por su cuenta
+                rb.header(e.getKey(), e.getValue());
+            }
+            String ua = web.getSettings().getUserAgentString();
+            if (ua != null) rb.header("User-Agent", ua);
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (cookie != null) rb.header("Cookie", cookie);
+            resp = HttpCore.client().newCall(rb.build()).execute();
+            for (String sc : resp.headers("Set-Cookie")) CookieManager.getInstance().setCookie(url, sc);
+            int code = resp.code();
+            if (code >= 300 && code < 400) { resp.close(); return null; }
+            okhttp3.ResponseBody body = resp.body();
+            okhttp3.MediaType type = body == null ? null : body.contentType();
+            String mime = type == null ? "application/octet-stream" : type.type() + "/" + type.subtype();
+            String charset = type != null && type.charset() != null ? type.charset().name() : null;
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            for (String name : resp.headers().names()) {
+                String n = name.toLowerCase(java.util.Locale.ROOT);
+                if (n.equals("content-encoding") || n.equals("content-length") || n.equals("set-cookie")
+                        || n.equals("transfer-encoding")) continue;
+                headers.put(name, resp.header(name));
+            }
+            String reason = resp.message() == null || resp.message().isEmpty() ? "OK" : resp.message();
+            return new android.webkit.WebResourceResponse(mime, charset, code, reason, headers,
+                    body == null ? new java.io.ByteArrayInputStream(new byte[0]) : body.byteStream());
+        } catch (Exception e) {
+            if (resp != null) resp.close();
+            return null; // que lo intente el navegador normal
+        }
+    }
+
     private class Client extends WebViewClient {
+        @Override
+        public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+            Uri u = req.getUrl();
+            String scheme = u.getScheme();
+            if (!"GET".equalsIgnoreCase(req.getMethod()) || scheme == null || !scheme.startsWith("http")) return null;
+            if (!HttpCore.needsSecureDns(u.getHost())) return null;
+            return proxied(req);
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest req, android.webkit.WebResourceError err) {
+            if (android.os.Build.VERSION.SDK_INT < 23 || !req.isForMainFrame()) return;
+            if (err.getErrorCode() == ERROR_HOST_LOOKUP) retryWithSecureDns(req.getUrl().getHost());
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onReceivedError(WebView view, int code, String description, String failingUrl) {
+            if (code == ERROR_HOST_LOOKUP && failingUrl != null) retryWithSecureDns(Uri.parse(failingUrl).getHost());
+        }
+
+        private void retryWithSecureDns(String host) {
+            if (host == null || !retriedHosts.add(host)) return;
+            new Thread(() -> {
+                if (HttpCore.needsSecureDns(host)) {
+                    web.post(() -> {
+                        a.toast("Tu proveedor bloquea " + host + ". Abriéndolo con DNS seguro…");
+                        web.reload();
+                    });
+                }
+            }, "dns").start();
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             return handle(req.getUrl().toString());

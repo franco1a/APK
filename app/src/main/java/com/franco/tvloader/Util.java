@@ -55,7 +55,14 @@ public final class Util {
     }
 
     public static boolean looksLikeFile(String url) {
-        String ext = extensionOf(Uri.parse(url).getLastPathSegment());
+        Uri parsed = Uri.parse(url);
+        String host = parsed.getHost() == null ? "" : parsed.getHost().toLowerCase(Locale.ROOT);
+        String path = parsed.getPath() == null ? "" : parsed.getPath();
+        // Enlaces "para compartir" de servicios de archivos: se descargan directamente
+        if (host.endsWith("mediafire.com") && (path.startsWith("/file/") || path.startsWith("/download/")
+                || path.startsWith("/file_premium/"))) return true;
+        if (host.endsWith("download.mediafire.com") || host.matches("download\\d*\\.mediafire\\.com")) return true;
+        String ext = extensionOf(parsed.getLastPathSegment());
         if (url.contains("drive.usercontent.google.com/download")) return true;
         if (url.contains("dropbox.com") && url.contains("dl=1")) return true;
         for (String e : FILE_EXT) if (e.equals(ext)) return true;

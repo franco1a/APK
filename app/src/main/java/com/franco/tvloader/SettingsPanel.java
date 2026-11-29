@@ -34,6 +34,12 @@ final class SettingsPanel extends Panel {
                 "Libera espacio eliminando el archivo después de una instalación correcta",
                 p::deleteAfterInstall, p::setDeleteAfterInstall);
 
+        section("Conexión");
+        toggle(R.drawable.ic_shield, Ui.ACCENT, "Usar siempre DNS seguro",
+                "Por defecto se activa solo cuando tu proveedor bloquea o no encuentra un sitio. "
+                        + "Actívalo si muchas páginas no te cargan",
+                p::secureDnsAlways, v -> { p.setSecureDnsAlways(v); HttpCore.alwaysSecureDns = v; });
+
         section("Navegador");
         toggle(R.drawable.ic_mouse, Ui.BLUE, "Cursor del control remoto",
                 "Mueve un puntero con las flechas para hacer clic en cualquier parte de la página",

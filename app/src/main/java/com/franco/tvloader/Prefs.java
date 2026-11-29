@@ -53,6 +53,9 @@ public final class Prefs {
     }
     public long pendingInstallAt() { return sp.getLong("pending_at", 0); }
 
+    public boolean secureDnsAlways() { return sp.getBoolean("dns_always", false); }
+    public void setSecureDnsAlways(boolean v) { sp.edit().putBoolean("dns_always", v).apply(); }
+
     // ---- actualizaciones de la propia app ----
     public boolean autoUpdate() { return sp.getBoolean("auto_update", true); }
     public void setAutoUpdate(boolean v) { sp.edit().putBoolean("auto_update", v).apply(); }

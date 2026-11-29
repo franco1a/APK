@@ -74,5 +74,9 @@ key KEYCODE_BACK
 # Descarga en curso (archivo grande) para ver la barra de progreso
 adb shell am start -a android.intent.action.VIEW -d "https://proof.ovh.net/files/100Mb.dat" -n $PKG/.MainActivity
 shot 16_progreso 6
+# Enlace de MediaFire (página de descarga) -> debe descargar el archivo real
+adb shell am start -a android.intent.action.VIEW -d "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file" -n $PKG/.MainActivity
+shot 17_mediafire_descargando 4
+shot 18_mediafire_listo 25
 adb logcat -d -s AndroidRuntime:E > shots/crashes.txt || true
 echo "listo"
