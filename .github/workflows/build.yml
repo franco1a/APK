@@ -20,6 +20,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Probar el servicio de códigos (diagnóstico)
+        continue-on-error: true
+        run: |
+          for c in 250931 28907 12345 99999999; do
+            echo "=== código $c"
+            curl -sS -o /tmp/body -D - -A "Mozilla/5.0 (Linux; Android 11; TV)" --max-time 20 "https://aftv.news/$c" | grep -iE "^(HTTP|location|content-type|refresh)" || true
+            grep -ioE "(http-equiv=.refresh[^>]*|location(\.href)?\s*=\s*[\"'][^\"']+)" /tmp/body | head -3 || true
+          done
+
       - name: Compilar
         run: |
           chmod +x gradlew

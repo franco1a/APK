@@ -23,7 +23,7 @@
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            android:text="Escribe una dirección web o el enlace directo de un archivo"
+            android:text="Escribe un código (ej. 12345), una dirección web o el enlace de un archivo"
             android:textColor="@color/text_dim" android:textSize="16sp" />
 
         <EditText android:id="@+id/urlInput"
@@ -31,7 +31,7 @@
             android:layout_marginTop="10dp"
             android:background="@drawable/input_bg"
             android:paddingLeft="16dp" android:paddingRight="16dp"
-            android:hint="https://"
+            android:hint="Código o https://"
             android:textColorHint="#FF5D6B78"
             android:textColor="@color/text" android:textSize="20sp"
             android:inputType="textUri" android:imeOptions="actionGo"
@@ -53,6 +53,17 @@
         <Button android:id="@+id/btnFiles" style="@style/Btn"
             android:layout_width="match_parent" android:layout_marginTop="10dp"
             android:text="📁  Mis archivos descargados" />
+
+        <TextView android:id="@+id/codeTitle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" android:text="Códigos recientes"
+            android:textSize="20sp" android:textStyle="bold" android:visibility="gone" />
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:scrollbars="none">
+            <LinearLayout android:id="@+id/codeList"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="28dp" android:text="Favoritos"

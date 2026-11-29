@@ -71,8 +71,18 @@ public final class Prefs {
         writeList("recents", l);
     }
 
+    public List<String> recentCodes() { return readList("codes"); }
+
+    public void addRecentCode(String code) {
+        List<String> l = recentCodes();
+        l.remove(code);
+        l.add(0, code);
+        while (l.size() > 6) l.remove(l.size() - 1);
+        writeList("codes", l);
+    }
+
     public void clearLists() {
-        sp.edit().remove("favs").remove("recents").apply();
+        sp.edit().remove("favs").remove("recents").remove("codes").apply();
     }
 
     private List<String> readList(String key) {

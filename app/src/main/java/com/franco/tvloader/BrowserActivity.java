@@ -103,8 +103,10 @@ public class BrowserActivity extends Activity {
         address.setOnEditorActionListener((v, id, ev) -> {
             if (id == EditorInfo.IME_ACTION_GO || id == EditorInfo.IME_ACTION_DONE
                     || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER && ev.getAction() == KeyEvent.ACTION_DOWN)) {
-                String u = Util.normalize(address.getText().toString());
-                if (u != null) {
+                String typed = address.getText().toString();
+                String u = CodeResolver.codeOf(typed) != null ? null : Util.normalize(typed);
+                if (u == null) CodeResolver.handle(this, typed);
+                else {
                     if (Util.looksLikeFile(u)) startDownload(u, null, null, null);
                     else web.loadUrl(u);
                 }
@@ -146,6 +148,11 @@ public class BrowserActivity extends Activity {
         web.stopLoading();
         web.destroy();
         super.onDestroy();
+    }
+
+    public void load(String url) {
+        web.loadUrl(url);
+        web.requestFocus();
     }
 
     // ---------- descargas ----------
@@ -360,6 +367,10 @@ public class BrowserActivity extends Activity {
         }
 
         private boolean handle(String url) {
+            if (CodeResolver.codeOf(url) != null) {
+                CodeResolver.handle(BrowserActivity.this, url);
+                return true;
+            }
             if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("about:")
                     || url.startsWith("javascript:")) {
                 if (Util.looksLikeFile(url) && Util.extensionOf(Uri.parse(url).getLastPathSegment()).equals("apk")) {

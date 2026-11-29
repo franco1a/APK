@@ -74,10 +74,13 @@ public class MainActivity extends Activity {
         super.onResume();
         renderList(favList, prefs.favorites(), true);
         renderList(recentList, prefs.recents(), false);
+        renderCodes();
         favEmpty.setVisibility(prefs.favorites().isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void go(boolean forceDownload) {
+        hideKeyboard();
+        if (CodeResolver.handle(this, input.getText().toString())) return;
         String url = Util.normalize(input.getText().toString());
         if (url == null) {
             Toast.makeText(this, "Escribe una dirección primero", Toast.LENGTH_SHORT).show();
@@ -98,10 +101,29 @@ public class MainActivity extends Activity {
     }
 
     private void open(String url) {
+        if (CodeResolver.handle(this, url)) return;
         if (Util.looksLikeFile(url)) {
             startActivity(new Intent(this, DownloadActivity.class).putExtra(DownloadActivity.EXTRA_URL, url));
         } else {
             openBrowser(url);
+        }
+    }
+
+    private void renderCodes() {
+        LinearLayout box = findViewById(R.id.codeList);
+        box.removeAllViews();
+        List<String> codes = prefs.recentCodes();
+        findViewById(R.id.codeTitle).setVisibility(codes.isEmpty() ? View.GONE : View.VISIBLE);
+        float d = getResources().getDisplayMetrics().density;
+        for (String code : codes) {
+            android.widget.Button b = new android.widget.Button(this, null, 0, R.style.Btn);
+            b.setText(code);
+            b.setOnClickListener(v -> CodeResolver.handle(this, code));
+            b.setOnLongClickListener(v -> { input.setText(code); input.requestFocus(); return true; });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = (int) (10 * d);
+            box.addView(b, lp);
         }
     }
 
