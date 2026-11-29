@@ -34,19 +34,34 @@ public class LiveDownloadTest {
     @Test
     public void mediafireDiagnostico() throws Exception {
         needNetwork();
-        okhttp3.Request req = new okhttp3.Request.Builder()
-                .url("https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file")
-                .header("User-Agent", HttpCore.UA).build();
-        try (okhttp3.Response r = HttpCore.client().newCall(req).execute()) {
-            String html = r.body().string();
-            System.out.println("MF code=" + r.code() + " url=" + r.request().url() + " len=" + html.length()
-                    + " type=" + r.header("Content-Type"));
-            java.util.regex.Matcher t = java.util.regex.Pattern.compile("<title>([^<]*)").matcher(html);
-            if (t.find()) System.out.println("MF title=" + t.group(1));
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                    "(?i).{0,160}(downloadButton|download\\d*\\.mediafire|scrambled|aria-label=\"Download).{0,260}").matcher(html);
-            int n = 0;
-            while (m.find() && n++ < 12) System.out.println("MF> " + m.group().replaceAll("\\s+", " "));
+        okhttp3.OkHttpClient c = HttpCore.noRedirects();
+        String url = "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file";
+        String ref = null;
+        for (int hop = 0; hop < 6 && url != null; hop++) {
+            okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url).header("User-Agent", HttpCore.UA)
+                    .header("Accept", "text/html,application/xhtml+xml,*/*");
+            if (ref != null) rb.header("Referer", ref);
+            try (okhttp3.Response r = c.newCall(rb.build()).execute()) {
+                System.out.println("MF[" + hop + "] " + r.code() + " " + url + "\n   type=" + r.header("Content-Type")
+                        + " loc=" + r.header("Location") + " cd=" + r.header("Content-Disposition")
+                        + " setcookie=" + r.headers("Set-Cookie").size());
+                ref = url;
+                if (r.code() >= 300 && r.code() < 400) {
+                    url = r.request().url().resolve(r.header("Location")).toString();
+                    continue;
+                }
+                String ct = String.valueOf(r.header("Content-Type"));
+                if (!ct.contains("html")) { System.out.println("   -> ARCHIVO"); break; }
+                String html = r.body().string();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "(?i).{0,120}(downloadButton|download\\d+\\.mediafire|download_repair|scrambled|captcha|cf-chl|Just a moment).{0,220}").matcher(html);
+                int n = 0;
+                while (m.find() && n++ < 8) System.out.println("   > " + m.group().replaceAll("\\s+", " "));
+                String next = LinkExtractor.find(html, url);
+                System.out.println("   extractor -> " + next);
+                if (next == null || next.equals(url)) break;
+                url = next;
+            }
         }
     }
 
