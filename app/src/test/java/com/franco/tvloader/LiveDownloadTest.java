@@ -32,6 +32,25 @@ public class LiveDownloadTest {
     }
 
     @Test
+    public void mediafireDiagnostico() throws Exception {
+        needNetwork();
+        okhttp3.Request req = new okhttp3.Request.Builder()
+                .url("https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file")
+                .header("User-Agent", HttpCore.UA).build();
+        try (okhttp3.Response r = HttpCore.client().newCall(req).execute()) {
+            String html = r.body().string();
+            System.out.println("MF code=" + r.code() + " url=" + r.request().url() + " len=" + html.length()
+                    + " type=" + r.header("Content-Type"));
+            java.util.regex.Matcher t = java.util.regex.Pattern.compile("<title>([^<]*)").matcher(html);
+            if (t.find()) System.out.println("MF title=" + t.group(1));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                    "(?i).{0,160}(downloadButton|download\\d*\\.mediafire|scrambled|aria-label=\"Download).{0,260}").matcher(html);
+            int n = 0;
+            while (m.find() && n++ < 12) System.out.println("MF> " + m.group().replaceAll("\\s+", " "));
+        }
+    }
+
+    @Test
     public void mediafireDesdeElEnlaceDeLaPagina() throws Exception {
         needNetwork();
         File f = new FetchEngine(HttpCore.client()).download(
