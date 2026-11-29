@@ -28,6 +28,9 @@ public final class LinkExtractor {
     private static final Pattern ATTR_HREF = Pattern.compile("\\bhref\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern MF_DIRECT = Pattern.compile("[\"'](https?://download\\d*\\.mediafire\\.com/[^\"'\\s]+)[\"']",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern MF_REPAIR = Pattern.compile(
+            "[\"'](https?://www\\.mediafire\\.com/download_repair\\.php\\?[^\"']+origin=click_button)[\"']",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern DRIVE_FORM = Pattern.compile(
             "<form\\b[^>]*\\bid\\s*=\\s*[\"']download-form[\"'][^>]*\\baction\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</form>",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
@@ -48,24 +51,26 @@ public final class LinkExtractor {
         HttpUrl base = HttpUrl.parse(pageUrl);
         String host = base == null ? "" : base.host().toLowerCase(Locale.ROOT);
 
-        // MediaFire: botón "Download" (a veces con la dirección codificada en base64)
+        // MediaFire: botón "Download" (puede haber varios; a veces con la dirección en base64)
         Matcher m = MF_BUTTON.matcher(html);
-        if (m.find()) {
+        while (m.find()) {
             String tag = m.group();
-            Matcher s = ATTR_SCRAMBLED.matcher(tag);
-            if (s.find()) {
-                String decoded = decodeBase64(s.group(1));
+            Matcher sc = ATTR_SCRAMBLED.matcher(tag);
+            if (sc.find()) {
+                String decoded = decodeBase64(sc.group(1));
                 if (decoded != null && decoded.startsWith("http")) return decoded;
             }
             Matcher h = ATTR_HREF.matcher(tag);
             if (h.find()) {
                 // Puede venir completa, relativa o sin protocolo ("//www.mediafire.com/file/...?dkey=...")
                 HttpUrl u = resolve(base, unescape(h.group(1)));
-                if (u != null) return u.toString();
+                if (u != null && !u.toString().equals(pageUrl)) return u.toString();
             }
         }
         if (host.endsWith("mediafire.com")) {
             m = MF_DIRECT.matcher(html);
+            if (m.find()) return unescape(m.group(1));
+            m = MF_REPAIR.matcher(html);
             if (m.find()) return unescape(m.group(1));
         }
 
@@ -119,7 +124,7 @@ public final class LinkExtractor {
     }
 
     private static HttpUrl resolve(HttpUrl base, String href) {
-        if (href == null || href.startsWith("javascript:") || href.startsWith("#")) return null;
+        if (href == null || href.isEmpty() || href.startsWith("javascript:") || href.startsWith("#")) return null;
         HttpUrl abs = HttpUrl.parse(href);
         if (abs != null) return abs;
         return base == null ? null : base.resolve(href);

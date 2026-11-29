@@ -57,6 +57,9 @@ public class LiveDownloadTest {
                         "(?i).{0,120}(downloadButton|download\\d+\\.mediafire|download_repair|scrambled|captcha|cf-chl|Just a moment).{0,220}").matcher(html);
                 int n = 0;
                 while (m.find() && n++ < 8) System.out.println("   > " + m.group().replaceAll("\\s+", " "));
+                java.util.regex.Matcher tags = java.util.regex.Pattern.compile(
+                        "(?is)<a\\b[^>]*downloadButton[^>]*>").matcher(html);
+                while (tags.find()) System.out.println("   TAG " + tags.group().replaceAll("\\s+", " "));
                 String next = LinkExtractor.find(html, url);
                 System.out.println("   extractor -> " + next);
                 if (next == null || next.equals(url)) break;
