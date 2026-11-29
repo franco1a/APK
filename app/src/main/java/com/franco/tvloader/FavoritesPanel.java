@@ -17,7 +17,8 @@ final class FavoritesPanel extends Panel {
         super(a, R.layout.panel_list);
         ((TextView) root.findViewById(R.id.listTitle)).setText("Favoritos");
         subtitle = root.findViewById(R.id.listSubtitle);
-        subtitle.setText("Mantén pulsado OK sobre un elemento para ver más opciones");
+        subtitle.setText(Prefs.isTv(a) ? "Mantén pulsado OK sobre un elemento para ver más opciones"
+                : "Mantén pulsado un elemento para ver más opciones");
         list = root.findViewById(R.id.list);
         actions = root.findViewById(R.id.listActions);
         View clear = Ui.actionButton(a, actions, R.drawable.ic_delete, "Borrar historial", Sheet.NORMAL);

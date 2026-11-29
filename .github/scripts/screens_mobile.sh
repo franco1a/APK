@@ -12,7 +12,9 @@ adb shell settings put system accelerometer_rotation 0
 for rot in 0 1; do
   O=$([ $rot = 0 ] && echo vertical || echo horizontal)
   adb shell settings put system user_rotation $rot
-  sleep 2
+  # El emulador de celular ignora user_rotation: lo giramos como si se girara el aparato.
+  if [ "$DEV" = celular ] && [ $rot = 1 ]; then adb emu rotate; fi
+  sleep 3
   go --es panel home;                 shot "${O}_1_inicio" 6
   adb shell input swipe 500 1400 500 500 300; shot "${O}_1b_inicio_abajo" 1
   go --es open 28907;                 shot "${O}_2_navegador" 10

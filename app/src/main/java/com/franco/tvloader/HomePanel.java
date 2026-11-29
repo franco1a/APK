@@ -71,6 +71,7 @@ final class HomePanel extends Panel {
             }
             if (a.isCompact()) root.findViewById(R.id.clock).setVisibility(View.GONE);
         }
+        if (!Prefs.isTv(a)) root.findViewById(R.id.codeRemoteHint).setVisibility(View.GONE);
         Ui.unfocusableScrolls(root);
         updateCode();
     }

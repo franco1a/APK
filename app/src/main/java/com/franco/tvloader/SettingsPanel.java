@@ -14,6 +14,7 @@ final class SettingsPanel extends Panel {
     private interface Setter { void set(boolean v); }
 
     private final LinearLayout list;
+    private final java.util.List<Runnable> refreshers = new java.util.ArrayList<>();
     private View first;
     private TextView permDesc;
 
@@ -75,7 +76,10 @@ final class SettingsPanel extends Panel {
         ((TextView) row.findViewById(R.id.setTitle)).setText(title);
         ((TextView) row.findViewById(R.id.setDesc)).setText(desc);
         Switch sw = row.findViewById(R.id.setSwitch);
+        // Todos los interruptores comparten id: sin esto Android copiaría el estado de uno a todos al recrear.
+        sw.setSaveEnabled(false);
         sw.setChecked(get.get());
+        refreshers.add(() -> sw.setChecked(get.get()));
         row.setOnClickListener(v -> {
             boolean nv = !sw.isChecked();
             sw.setChecked(nv);
@@ -88,6 +92,9 @@ final class SettingsPanel extends Panel {
 
     private View action(int icon, int color, String title, String desc, Runnable r) {
         View row = Ui.row(a, list, icon, color, title, desc, null);
+        TextView sub = row.findViewById(R.id.rowSub);
+        sub.setSingleLine(false);
+        sub.setMaxLines(3);
         row.setOnClickListener(v -> r.run());
         list.addView(row);
         if (first == null) first = row;
@@ -96,6 +103,7 @@ final class SettingsPanel extends Panel {
 
     @Override
     void onShow() {
+        for (Runnable r : refreshers) r.run();
         boolean ok = Installer.canInstall(a);
         permDesc.setVisibility(View.VISIBLE);
         permDesc.setText(ok ? "Concedido: TVLoader puede instalar apps"
