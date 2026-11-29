@@ -56,6 +56,20 @@ public class LinkExtractorTest {
     }
 
     @Test
+    public void botonConMayorQueDentroDeAtributo() {
+        String html = "<a data-tip=\"a > b\" class=\"input popsok\" href=\"//www.mediafire.com/file/k/x.apk/file?dkey=z\" id=\"downloadButton\">";
+        assertEquals("https://www.mediafire.com/file/k/x.apk/file?dkey=z",
+                LinkExtractor.find(html, "https://www.mediafire.com/file/k/x.apk/file"));
+    }
+
+    @Test
+    public void detectaCaptcha() {
+        org.junit.Assert.assertTrue(LinkExtractor.isChallenge("<script>const mfRecaptchaBus = new EventTarget();</script>"));
+        org.junit.Assert.assertTrue(LinkExtractor.isChallenge("<html><head><title>Just a moment...</title>"));
+        org.junit.Assert.assertFalse(LinkExtractor.isChallenge("<html><a id=\"downloadButton\" href=\"https://x/y.apk\">"));
+    }
+
+    @Test
     public void paginaSinArchivo() {
         assertNull(LinkExtractor.find("<html><a href=\"/a\">a</a><a href=\"/b.html\">b</a></html>", "https://ejemplo.com/"));
     }

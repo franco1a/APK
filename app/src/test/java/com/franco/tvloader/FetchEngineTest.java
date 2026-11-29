@@ -143,6 +143,18 @@ public class FetchEngineTest {
     }
 
     @Test
+    public void captchaPideNavegador() throws Exception {
+        server.enqueue(new MockResponse().setHeader("Content-Type", "text/html")
+                .setBody("<html><div class=\"g-recaptcha\" data-sitekey=\"x\"></div></html>"));
+        try {
+            engine.download(server.url("/file/k/app.apk/file").toString(), null, null, null, null, tmp.getRoot(), QUIET);
+            fail();
+        } catch (FetchEngine.FetchException e) {
+            assertTrue(e.needsHuman);
+        }
+    }
+
+    @Test
     public void nombreDesdeContentDisposition() throws Exception {
         server.enqueue(new MockResponse().setHeader("Content-Disposition", "attachment; filename*=UTF-8''Mi%20Archivo%20%C3%B1.zip")
                 .setHeader("Content-Type", "application/zip").setBody(new Buffer().write(zip())));

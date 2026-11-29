@@ -128,6 +128,14 @@ final class DownloadController implements Downloader.Listener {
                 break;
             }
             case ERROR:
+                if (d.needsHuman) {
+                    // CAPTCHA o verificación: la persona la completa en el navegador de la app y la
+                    // descarga que inicie allí la toma TVLoader.
+                    if (a.sheet.isOwnedBy(token)) a.sheet.dismiss();
+                    a.toast("El sitio pide comprobar que eres una persona. Complétalo y pulsa Descargar.");
+                    a.openBrowser(d.url);
+                    break;
+                }
                 a.sheet.open(R.drawable.ic_error, Ui.DANGER,
                                 d.isWebPage ? "Este enlace es una página" : "No se pudo descargar", d.error)
                         .owner(token)

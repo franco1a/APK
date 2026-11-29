@@ -41,7 +41,7 @@ public final class Downloader {
     public volatile long done, total = -1, speed;
     public volatile String fileName, error, status;
     /** El enlace era una página web sin enlace de descarga reconocible. */
-    public volatile boolean isWebPage;
+    public volatile boolean isWebPage, needsHuman;
     public volatile File file;
     private volatile Listener listener;
 
@@ -99,6 +99,7 @@ public final class Downloader {
             state = State.CANCELLED;
         } catch (FetchEngine.FetchException e) {
             isWebPage = e.isWebPage;
+            needsHuman = e.needsHuman;
             error = e.getMessage();
             state = State.ERROR;
         } catch (Exception e) {

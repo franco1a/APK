@@ -39,6 +39,10 @@ public final class FetchEngine {
     public static final class FetchException extends IOException {
         public final boolean retryable;
         public final boolean isWebPage;
+        /** La página pide verificar que eres una persona: hay que abrirla en el navegador. */
+        public boolean needsHuman;
+        /** Dirección de la página que hay que abrir en el navegador. */
+        public String pageUrl;
 
         FetchException(String msg, boolean retryable, boolean isWebPage) {
             super(msg);
@@ -131,6 +135,13 @@ public final class FetchEngine {
                 if (isHtml(type) && !wantsHtml(nameHint, url)) {
                     String html = readLimited(body.byteStream(), 3 * 1024 * 1024);
                     String next = LinkExtractor.find(html, finalUrl);
+                    if (LinkExtractor.isChallenge(html) && (next == null || pageHops > 0)) {
+                        FetchException fe = new FetchException("El sitio pide comprobar que eres una persona. "
+                                + "Se abrirá en el navegador: complétalo y pulsa Descargar, y TVLoader bajará el archivo.", false, true);
+                        fe.needsHuman = true;
+                        fe.pageUrl = url;
+                        throw fe;
+                    }
                     if (next != null && pageHops < MAX_PAGE_HOPS && !next.equals(target)) {
                         pageHops++;
                         p.onStatus("Abriendo la página de descarga…");
@@ -140,8 +151,10 @@ public final class FetchEngine {
                         attempt--;
                         continue;
                     }
-                    throw new FetchException("El enlace abre una página web, no un archivo. Ábrela en el navegador y pulsa allí el botón de descarga.",
-                            false, true);
+                    FetchException fe = new FetchException("El enlace abre una página web, no un archivo. "
+                            + "Ábrela en el navegador y pulsa allí el botón de descarga.", false, true);
+                    fe.pageUrl = url;
+                    throw fe;
                 }
 
                 if (name == null) {

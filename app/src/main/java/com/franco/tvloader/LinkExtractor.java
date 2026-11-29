@@ -21,7 +21,10 @@ public final class LinkExtractor {
             "pdf", "exe", "dmg", "deb", "jar"
     };
 
-    private static final Pattern MF_BUTTON = Pattern.compile("<a\\b[^>]*\\bid\\s*=\\s*[\"']downloadButton[\"'][^>]*>",
+    private static final Pattern MF_BUTTON_ID = Pattern.compile("\\bid\\s*=\\s*[\"']downloadButton[\"']",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern CHALLENGE = Pattern.compile(
+            "g-recaptcha|grecaptcha|mfRecaptcha|form_captcha\"|hcaptcha\\.com/1/api|cf-chl-|challenge-platform|<title>\\s*Just a moment",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern ATTR_SCRAMBLED = Pattern.compile("data-scrambled-url\\s*=\\s*[\"']([^\"']+)[\"']",
             Pattern.CASE_INSENSITIVE);
@@ -51,10 +54,12 @@ public final class LinkExtractor {
         HttpUrl base = HttpUrl.parse(pageUrl);
         String host = base == null ? "" : base.host().toLowerCase(Locale.ROOT);
 
-        // MediaFire: botón "Download" (puede haber varios; a veces con la dirección en base64)
-        Matcher m = MF_BUTTON.matcher(html);
+        // MediaFire: botón "Download" (puede haber varios; a veces con la dirección en base64).
+        // Se toma la etiqueta completa que rodea a id="downloadButton", sea cual sea su forma.
+        Matcher m = MF_BUTTON_ID.matcher(html);
         while (m.find()) {
-            String tag = m.group();
+            String tag = enclosingTag(html, m.start());
+            if (tag == null) continue;
             Matcher sc = ATTR_SCRAMBLED.matcher(tag);
             if (sc.find()) {
                 String decoded = decodeBase64(sc.group(1));
@@ -120,6 +125,25 @@ public final class LinkExtractor {
         }
         if (preferred != null) return preferred;
         if (files.size() == 1) return files.iterator().next();
+        return null;
+    }
+
+    /** true si la página pide comprobar que eres una persona (CAPTCHA o verificación de Cloudflare). */
+    public static boolean isChallenge(String html) {
+        return html != null && CHALLENGE.matcher(html).find();
+    }
+
+    /** Devuelve la etiqueta HTML (de "<" a ">") que contiene la posición dada, respetando comillas. */
+    static String enclosingTag(String html, int pos) {
+        int start = html.lastIndexOf('<', pos);
+        if (start < 0 || pos - start > 4000) return null;
+        char quote = 0;
+        for (int i = start + 1; i < html.length() && i - start < 6000; i++) {
+            char c = html.charAt(i);
+            if (quote != 0) { if (c == quote) quote = 0; }
+            else if (c == '"' || c == '\'') quote = c;
+            else if (c == '>') return html.substring(start, i + 1);
+        }
         return null;
     }
 

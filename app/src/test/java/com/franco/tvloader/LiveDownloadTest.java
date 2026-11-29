@@ -72,9 +72,17 @@ public class LiveDownloadTest {
     public void mediafireDesdeElEnlaceDeLaPagina() throws Exception {
         needNetwork();
         FetchEngine e = new FetchEngine(HttpCore.client());
-        File f = e.download(
-                "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file",
-                null, null, null, null, tmp.getRoot(), LOG);
+        File f;
+        try {
+            f = e.download("https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file",
+                    null, null, null, null, tmp.getRoot(), LOG);
+        } catch (FetchEngine.FetchException ex) {
+            // Desde servidores de GitHub, MediaFire suele pedir CAPTCHA: lo correcto es mandarlo al navegador.
+            System.out.println("MediaFire pidió verificación humana: " + ex.needsHuman + " / " + ex.getMessage());
+            assertTrue("si falla, debe ser por la verificación humana y no por otra cosa", ex.needsHuman);
+            Assume.assumeTrue("MediaFire pidió CAPTCHA desde este servidor", false);
+            return;
+        }
         System.out.println("MediaFire -> " + f.getName() + " " + f.length());
         assertEquals("test-10mb.bin", f.getName());
         assertTrue("debe pesar unos 10 MB", f.length() > 9_000_000);
