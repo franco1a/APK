@@ -144,13 +144,29 @@ public final class Downloader {
                 state = State.CANCELLED;
             } else {
                 state = State.ERROR;
-                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                error = friendly(e);
             }
             if (part != null) part.delete();
         } finally {
             if (conn != null) conn.disconnect();
             notifyUi();
         }
+    }
+
+    static String friendly(Exception e) {
+        if (e instanceof java.net.UnknownHostException)
+            return "No se pudo encontrar el servidor. Revisa tu conexión a Internet o que la dirección esté bien escrita.";
+        if (e instanceof java.net.SocketTimeoutException)
+            return "El servidor tardó demasiado en responder. Inténtalo de nuevo en un momento.";
+        if (e instanceof java.net.ConnectException)
+            return "No se pudo conectar con el servidor. Puede estar caído o bloqueado en tu red.";
+        if (e instanceof javax.net.ssl.SSLException)
+            return "El sitio tiene un problema de seguridad (certificado) y no se pudo descargar de forma segura.";
+        if (e instanceof java.io.FileNotFoundException)
+            return "No se pudo guardar el archivo. Revisa el espacio disponible.";
+        String m = e.getMessage();
+        if (m != null && m.toLowerCase(Locale.ROOT).contains("no space")) return "No hay espacio suficiente en el dispositivo.";
+        return m == null ? "Error desconocido (" + e.getClass().getSimpleName() + ")" : m;
     }
 
     private String pickName(HttpURLConnection conn, URL finalUrl) {

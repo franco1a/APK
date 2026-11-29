@@ -167,8 +167,8 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     /** Abre el navegador integrado; con url == null continúa donde estaba. */
     void openBrowser(String url) {
+        if (url != null) browser.load(url, current != browser);
         show(browser, true);
-        if (url != null) browser.load(url);
     }
 
     /** Decide qué hacer con lo que escribió la persona: código, archivo o página. */

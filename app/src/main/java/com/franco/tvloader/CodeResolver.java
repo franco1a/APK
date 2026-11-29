@@ -153,7 +153,7 @@ public final class CodeResolver {
         } catch (java.net.UnknownHostException e) {
             r.error = "Sin conexión a Internet, o no se pudo contactar el servicio de códigos.";
         } catch (Exception e) {
-            r.error = "No se pudo resolver el código: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            r.error = Downloader.friendly(e);
         }
         return r;
     }

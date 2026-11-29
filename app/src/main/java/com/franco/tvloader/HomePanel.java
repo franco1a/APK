@@ -77,6 +77,7 @@ final class HomePanel extends Panel {
 
     private void addAction(LinearLayout box, int icon, String label, int style, View.OnClickListener l, boolean gap) {
         View b = Ui.actionButton(a, box, icon, label, style);
+        Ui.compact(b);
         b.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, 54), 1f);
         if (gap) lp.rightMargin = Ui.dp(a, 10);

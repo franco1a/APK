@@ -83,6 +83,9 @@ final class Sheet {
                     .setInterpolator(new DecelerateInterpolator(1.8f)).start();
         }
         visible = true;
+        ViewGroup.LayoutParams clp = card.getLayoutParams();
+        clp.width = Ui.dp(a, Math.min(580, a.getResources().getConfiguration().screenWidthDp - 32));
+        card.setLayoutParams(clp);
         Ui.tile(iconBox, icon, iconRes, color, 18);
         title.setText(t);
         setMessage(m);
@@ -130,6 +133,11 @@ final class Sheet {
 
     Sheet buttons(boolean vertical, Btn... list) {
         buttons.removeAllViews();
+        int count = 0;
+        for (Btn b : list) if (b != null) count++;
+        if (vertical && count > 4 && a.getResources().getConfiguration().screenWidthDp >= 720) {
+            return grid(list);
+        }
         if (!vertical && a.getResources().getConfiguration().screenWidthDp < 520) vertical = true;
         buttons.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         int gap = Ui.dp(a, 10);
@@ -151,6 +159,46 @@ final class Sheet {
             buttons.addView(v, lp);
             if (first == null) first = v;
         }
+        if (first != null) {
+            final View f = first;
+            f.post(f::requestFocus);
+        }
+        return this;
+    }
+
+    /** Muchas opciones: dos columnas para que todo quepa en una pantalla de TV. */
+    private Sheet grid(Btn... list) {
+        buttons.setOrientation(LinearLayout.VERTICAL);
+        ViewGroup.LayoutParams clp = card.getLayoutParams();
+        clp.width = Ui.dp(a, Math.min(760, a.getResources().getConfiguration().screenWidthDp - 32));
+        card.setLayoutParams(clp);
+        int gap = Ui.dp(a, 10);
+        LinearLayout row = null;
+        View first = null;
+        int col = 0;
+        for (Btn b : list) {
+            if (b == null) continue;
+            if (col % 2 == 0) {
+                row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setClipChildren(false);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.bottomMargin = gap;
+                buttons.addView(row, rlp);
+            }
+            View v = Ui.actionButton(a, row, b.icon, b.label, b.style);
+            ((LinearLayout) v).setGravity(android.view.Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, 58), 1f);
+            if (col % 2 == 1) lp.leftMargin = gap;
+            v.setOnClickListener(x -> {
+                if (!b.keepOpen) dismiss();
+                if (b.action != null) b.action.run();
+            });
+            row.addView(v, lp);
+            if (first == null) first = v;
+            col++;
+        }
+        if (col % 2 == 1 && row != null) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         if (first != null) {
             final View f = first;
             f.post(f::requestFocus);

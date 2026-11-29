@@ -46,7 +46,7 @@ final class BrowserPanel extends Panel {
 
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
-    private boolean loaded, cursorOn;
+    private boolean loaded, cursorOn, freshSession;
     private float cx = -1, cy = -1;
     private long touchDownTime;
     private View hovered;
@@ -122,7 +122,13 @@ final class BrowserPanel extends Panel {
     // ---------- navegación ----------
 
     void load(String url) {
+        load(url, false);
+    }
+
+    /** fresh = viene del inicio (código o dirección): Atrás desde esa página vuelve al inicio de la app. */
+    void load(String url, boolean fresh) {
         loaded = true;
+        freshSession = fresh;
         web.loadUrl(url);
         if (cursorOn) web.requestFocus();
     }
@@ -251,7 +257,8 @@ final class BrowserPanel extends Panel {
 
     private void placeCursorLater() {
         broot.post(() -> {
-            if (cx < 0 || cx > broot.getWidth() || cy > broot.getHeight()) {
+            if (broot.getWidth() == 0) return;
+            if (cx <= 0 || cx > broot.getWidth() || cy <= 0 || cy > broot.getHeight()) {
                 cx = broot.getWidth() / 2f;
                 cy = broot.getHeight() / 2f;
             }
@@ -454,6 +461,10 @@ final class BrowserPanel extends Panel {
         public void onPageFinished(WebView view, String url) {
             setAddress(url);
             progress.setVisibility(View.INVISIBLE);
+            if (freshSession) {
+                freshSession = false;
+                web.clearHistory();
+            }
             a.prefs.addRecent(url);
             updateFav();
         }
