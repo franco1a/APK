@@ -141,8 +141,12 @@ final class Ui {
     }
 
     static void compact(View button) {
-        int p = dp(button.getContext(), 14);
+        int p = dp(button.getContext(), 12);
         button.setPadding(p, 0, p, 0);
+        TextView t = button.findViewById(R.id.baLabel);
+        t.setTextSize(16);
+        ((ViewGroup.MarginLayoutParams) t.getLayoutParams()).leftMargin =
+                button.findViewById(R.id.baIcon).getVisibility() == View.VISIBLE ? dp(button.getContext(), 8) : 0;
     }
 
     static void fadeIn(View v) {

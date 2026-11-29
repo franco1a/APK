@@ -101,6 +101,17 @@ public class MainActivity extends Activity implements Installer.Listener {
             findViewById(R.id.navVersion).setVisibility(View.GONE);
             for (View v : navItems) v.findViewById(R.id.navLabel).setVisibility(View.GONE);
         }
+        if (!isCompact() && getResources().getConfiguration().screenHeightDp < 520) {
+            // Pantalla baja (celular en horizontal): menú lateral más apretado para que quepan todas las secciones.
+            findViewById(R.id.brand).setVisibility(View.GONE);
+            findViewById(R.id.navVersion).setVisibility(View.GONE);
+            sidebar.setPadding(sidebar.getPaddingLeft(), Ui.dp(this, 10), sidebar.getPaddingRight(), Ui.dp(this, 8));
+            for (View v : navItems) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+                lp.height = Ui.dp(this, 48);
+                lp.bottomMargin = Ui.dp(this, 4);
+            }
+        }
 
         // Al entrar al menú lateral desde el contenido, el foco cae en la sección actual.
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {

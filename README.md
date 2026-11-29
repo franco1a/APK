@@ -5,9 +5,19 @@ escribe una dirección, navega, descarga archivos e instala APKs, todo con el co
 
 ## Qué hace
 
-Todo ocurre dentro de una sola pantalla con menú lateral (Inicio, Navegador, Mis archivos,
-Favoritos, Ajustes), pensada para el control remoto: cada elemento con foco crece, se
-ilumina y nunca se pierde el foco.
+Todo ocurre dentro de una sola pantalla con cinco secciones (Inicio, Navegador, Mis
+archivos, Favoritos, Ajustes), pensada para el control remoto: cada elemento con foco
+crece, se ilumina y nunca se pierde el foco.
+
+La app se adapta al tamaño de la pantalla y a la orientación:
+
+| Pantalla | Navegación | Inicio |
+|---|---|---|
+| TV / tablet grande (≥ 900dp) | Menú lateral completo | Dos columnas |
+| Tablet / celular en horizontal (600–899dp) | Menú lateral de íconos | Dos columnas |
+| Celular en vertical (< 600dp) | Barra inferior | Una columna |
+
+Al girar el aparato se conserva la sección, el código escrito, la página abierta y la descarga en curso.
 
 - **Inicio con teclado numérico**: escribe el mismo código que usarías en Downloader
   (por ejemplo `28907`) con el teclado en pantalla o con los números del control, y pulsa
