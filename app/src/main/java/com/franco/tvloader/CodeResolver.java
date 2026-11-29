@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 public final class CodeResolver {
     private CodeResolver() { }
 
-    private static final Pattern CODE = Pattern.compile("^\\s*(?:(?:https?://)?(?:www\\.)?aftv\\.news/)?(\\d{3,10})\\s*/?$",
+    private static final Pattern CODE = Pattern.compile("^\\s*(?:(?:https?://)?(?:www\\.|go\\.)?(?:aftv\\.news|aftvnews\\.com)/)?(\\d{3,10})\\s*/?$",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern META_REFRESH = Pattern.compile(
             "<meta[^>]+http-equiv\\s*=\\s*[\"']?refresh[\"']?[^>]*content\\s*=\\s*[\"']?\\s*\\d+\\s*;\\s*url\\s*=\\s*['\"]?([^\"'>\\s]+)",
@@ -88,7 +88,8 @@ public final class CodeResolver {
 
     private static boolean isShortener(URL u) {
         String h = u.getHost().toLowerCase(Locale.ROOT);
-        return h.equals("aftv.news") || h.endsWith(".aftv.news");
+        return h.equals("aftv.news") || h.endsWith(".aftv.news")
+                || h.equals("aftvnews.com") || h.endsWith(".aftvnews.com");
     }
 
     private static Result resolve(String code) {

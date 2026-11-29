@@ -23,10 +23,11 @@ jobs:
       - name: Probar el servicio de códigos (diagnóstico)
         continue-on-error: true
         run: |
-          for c in 250931 28907 12345 99999999; do
+          for c in 250931 28907 99999999; do
             echo "=== código $c"
-            curl -sS -o /tmp/body -D - -A "Mozilla/5.0 (Linux; Android 11; TV)" --max-time 20 "https://aftv.news/$c" | grep -iE "^(HTTP|location|content-type|refresh)" || true
-            grep -ioE "(http-equiv=.refresh[^>]*|location(\.href)?\s*=\s*[\"'][^\"']+)" /tmp/body | head -3 || true
+            curl -sSL -o /tmp/body -D /tmp/h -A "Mozilla/5.0 (Linux; Android 11; TV)" --max-time 25 -r 0-65535 "https://aftv.news/$c" -w "final=%{url_effective} code=%{http_code} type=%{content_type}\n" || true
+            grep -iE "^(HTTP|location|content-type|content-disposition|refresh)" /tmp/h || true
+            head -c 1500 /tmp/body | tr -d '\000' | grep -ioE "(<title>[^<]*|http-equiv=.refresh[^>]*|location(\.href)?\s*=\s*[\"'][^\"']+|location\.replace\([^)]*)" | head -5 || true
           done
 
       - name: Compilar
