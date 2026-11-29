@@ -109,4 +109,6 @@ jobs:
 
       - name: Resultado de la prueba
         if: steps.prep.outputs.mode == 'test'
-        run: ls -la out/ && echo "Etiqueta de prueba: compilado y probado, no se publicó nada."
+        run: |
+          ls -la out/
+          echo "Etiqueta de prueba - compilado y probado, no se publicó nada."
