@@ -67,6 +67,10 @@ key KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 14_favoritos 2
 key KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 15_ajustes 2
+# Buscar actualizaciones (sin versión oficial publicada: debe decir que está al día)
+adb shell am start -n $PKG/.MainActivity --ez check_update true
+shot 15b_buscar_actualizacion 6
+key KEYCODE_BACK
 # Descarga en curso (archivo grande) para ver la barra de progreso
 adb shell am start -a android.intent.action.VIEW -d "https://proof.ovh.net/files/100Mb.dat" -n $PKG/.MainActivity
 shot 16_progreso 6

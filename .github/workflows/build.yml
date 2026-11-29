@@ -25,7 +25,8 @@ jobs:
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease -Pvc=${{ github.run_number }}
+          # versionCode = minutos desde 1970: siempre crece, compartido con "Publicar actualización"
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease -Pvc=$(( $(date +%s) / 60 )) -Prun=${{ github.run_number }}
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk out/TVLoader.apk
 
@@ -38,12 +39,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: TVLoader 1.0.${{ github.run_number }}
+          name: TVLoader 1.0.${{ github.run_number }} (prueba)
           target_commitish: ${{ github.sha }}
-          prerelease: ${{ github.ref_name != 'main' }}
+          prerelease: true
           files: out/TVLoader.apk
           body: |
-            APK listo para instalar en Android TV, Google TV, Fire TV Stick y celulares Android 5.0+.
+            Compilación de prueba (no avisa a las apps instaladas).
+            APK para Android TV, Google TV, Fire TV Stick, celulares y tablets Android 5.0+.
 
   screenshots:
     needs: build

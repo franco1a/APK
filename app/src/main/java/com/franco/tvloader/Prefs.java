@@ -53,6 +53,18 @@ public final class Prefs {
     }
     public long pendingInstallAt() { return sp.getLong("pending_at", 0); }
 
+    // ---- actualizaciones de la propia app ----
+    public boolean autoUpdate() { return sp.getBoolean("auto_update", true); }
+    public void setAutoUpdate(boolean v) { sp.edit().putBoolean("auto_update", v).apply(); }
+    public long lastUpdateCheck() { return sp.getLong("update_check", 0); }
+    public void setLastUpdateCheck(long t) { sp.edit().putLong("update_check", t).apply(); }
+    public long skippedUpdate() { return sp.getLong("update_skip", -1); }
+    public void setSkippedUpdate(long code) { sp.edit().putLong("update_skip", code).apply(); }
+    public String updateFile() { return sp.getString("update_file", null); }
+    public void setUpdateFile(String path) { sp.edit().putString("update_file", path).apply(); }
+    public long lastRunVersion() { return sp.getLong("last_run_version", -1); }
+    public void setLastRunVersion(long v) { sp.edit().putLong("last_run_version", v).apply(); }
+
     public List<String> favorites() { return readList("favs"); }
     public List<String> recents() { return readList("recents"); }
 

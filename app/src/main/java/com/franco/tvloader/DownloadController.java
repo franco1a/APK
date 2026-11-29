@@ -8,15 +8,25 @@ final class DownloadController implements Downloader.Listener {
     private final Object token = new Object();
     private Downloader dl;
     private Downloader.State shown;
-    private boolean autoInstalled;
+    private boolean autoInstalled, updateMode;
+    private String updateName;
     private String ua, cookie, referer;
 
     DownloadController(MainActivity a) {
         this.a = a;
     }
 
+    /** Descarga la nueva versión de TVLoader y abre el instalador para reemplazar la actual. */
+    void startUpdate(Updater.Info info) {
+        start(info.apkUrl, null, null, null, "TVLoader-" + info.name.replaceAll("[^\\w.-]", "") + ".apk");
+        updateMode = true;
+        updateName = info.name;
+        build(dl);
+    }
+
     void start(String url, String ua, String cookie, String referer, String name) {
         if (url == null) return;
+        updateMode = false;
         this.ua = ua;
         this.cookie = cookie;
         this.referer = referer;
@@ -63,7 +73,8 @@ final class DownloadController implements Downloader.Listener {
         shown = d.state;
         switch (d.state) {
             case RUNNING:
-                a.sheet.open(R.drawable.ic_download, Ui.ACCENT, "Descargando",
+                a.sheet.open(updateMode ? R.drawable.ic_update : R.drawable.ic_download, Ui.ACCENT,
+                                updateMode ? "Descargando la versión " + updateName : "Descargando",
                                 d.fileName != null ? d.fileName : "Conectando con el servidor…")
                         .owner(token)
                         .onCancel(() -> a.toast("La descarga continúa en segundo plano"))
@@ -78,6 +89,24 @@ final class DownloadController implements Downloader.Listener {
                 break;
             case DONE: {
                 File f = d.file;
+                if (updateMode) {
+                    // Actualización de la propia app: se instala encima de la versión actual.
+                    a.prefs.setUpdateFile(f.getAbsolutePath());
+                    a.sheet.open(R.drawable.ic_update, Ui.ACCENT, "Actualización lista",
+                                    "Confirma en la siguiente pantalla para reemplazar la versión actual por la " + updateName
+                                            + ". TVLoader se reiniciará solo; tus favoritos y ajustes se conservan.")
+                            .owner(token)
+                            .progress(false, 1000)
+                            .buttons(false,
+                                    new Sheet.Btn("Instalar actualización", R.drawable.ic_download, Sheet.PRIMARY,
+                                            () -> Installer.install(a, f)),
+                                    new Sheet.Btn("Más tarde", R.drawable.ic_close, Sheet.NORMAL, null));
+                    if (!autoInstalled) {
+                        autoInstalled = true;
+                        a.content.postDelayed(() -> Installer.install(a, f), 400);
+                    }
+                    break;
+                }
                 boolean apk = Util.isApk(f);
                 String label = apk ? Installer.apkLabel(a, f) : null;
                 a.sheet.open(Ui.typeIcon(f.getName()), Ui.typeColor(f.getName()), "Descarga completa", f.getName())

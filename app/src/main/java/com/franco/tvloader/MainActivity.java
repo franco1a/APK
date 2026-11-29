@@ -136,7 +136,34 @@ public class MainActivity extends Activity implements Installer.Listener {
         Downloader running = Downloader.current();
         if (running != null) downloads.attach(running);
         show(start, true);
-        if (b == null) handleIntent(getIntent());
+        if (b == null) {
+            handleIntent(getIntent());
+            afterUpdateCleanup();
+            maybeCheckForUpdate(true);
+        }
+    }
+
+    /** Si la app acaba de actualizarse, lo dice y borra el APK de la actualización. */
+    private void afterUpdateCleanup() {
+        long now = Updater.installedCode(this);
+        long before = prefs.lastRunVersion();
+        prefs.setLastRunVersion(now);
+        String path = prefs.updateFile();
+        if (before > 0 && now > before) {
+            if (path != null) new File(path).delete();
+            prefs.setUpdateFile(null);
+            content.postDelayed(() -> toast("TVLoader se actualizó a la versión " + Updater.installedName(this)), 900);
+        }
+    }
+
+    /** Busca actualizaciones al abrir la app y, si sigue abierta, como mucho cada 3 horas. */
+    private void maybeCheckForUpdate(boolean coldStart) {
+        if (!prefs.autoUpdate()) return;
+        long since = System.currentTimeMillis() - prefs.lastUpdateCheck();
+        if (!coldStart && since < 3 * 3600 * 1000L) return;
+        content.postDelayed(() -> {
+            if (!sheet.isShowing()) Updater.check(this, false);
+        }, 2500);
     }
 
     @Override
@@ -365,6 +392,7 @@ public class MainActivity extends Activity implements Installer.Listener {
             }
             String open = i.getStringExtra("open");
             if (open != null) openSmart(open);
+            if (i.getBooleanExtra("check_update", false)) Updater.check(this, true);
         }
     }
 
@@ -374,6 +402,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         Installer.listener = this;
         if (current != null && current != browser) current.onShow();
         resumePendingInstall();
+        maybeCheckForUpdate(false);
     }
 
     /** Si la persona acaba de conceder el permiso, seguimos con la instalación que quedó pendiente. */

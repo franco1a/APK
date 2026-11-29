@@ -45,6 +45,21 @@ servicio real de códigos), publica `TVLoader.apk` en **Releases** y, en un emul
 Android TV 1080p, maneja la app con teclas del control y sube capturas de pantalla a la
 misma versión.
 
+## Enviar una actualización a las apps instaladas
+
+Las compilaciones automáticas de cada cambio son **de prueba** y no avisan a nadie.
+Cuando quieras enviar una versión a todos los aparatos con TVLoader:
+
+1. En GitHub: pestaña **Actions → Publicar actualización → Run workflow**, escribe el
+   número de versión (por ejemplo `1.1`) y las novedades separadas por `;`.
+   (También puedes pedírselo a Claude: "publica la versión 1.1 con estas novedades…").
+2. Se publica como versión oficial en **Releases**.
+3. Cada TVLoader instalado lo detecta al abrirse (o en **Ajustes → Buscar actualizaciones**),
+   muestra "Nueva versión disponible" con las novedades y, al pulsar **Actualizar ahora**,
+   descarga el APK y lo instala encima de la versión anterior. Favoritos y ajustes se conservan.
+
+Todas las versiones se firman con la misma llave, por eso se reemplazan sin desinstalar.
+
 ## Instalarla por primera vez
 
 - **Celular:** descarga `TVLoader.apk` desde Releases y ábrelo (permite "instalar apps desconocidas").

@@ -53,6 +53,13 @@ final class SettingsPanel extends Panel {
                     a.toast("Datos del navegador borrados");
                 });
 
+        section("Actualizaciones");
+        View upd = action(R.drawable.ic_update, Ui.ACCENT, "Buscar actualizaciones",
+                "Versión instalada: " + Updater.installedName(a), () -> Updater.check(a, true));
+        toggle(R.drawable.ic_update, Ui.BLUE, "Avisar de nuevas versiones",
+                "Al abrir la app, comprueba si se publicó una versión nueva y ofrece instalarla",
+                p::autoUpdate, p::setAutoUpdate);
+
         String version = "1.0";
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         TextView about = new TextView(a);

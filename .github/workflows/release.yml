@@ -1,0 +1,75 @@
+name: Publicar actualización
+
+# Se ejecuta a mano (pestaña Actions → "Publicar actualización" → Run workflow).
+# Publica una versión oficial: las apps TVLoader instaladas la detectan y ofrecen actualizarse.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Número de versión que verán las personas (por ejemplo 1.1)'
+        required: true
+      notes:
+        description: 'Novedades (se muestran en el aviso dentro de la app). Separa puntos con ;'
+        required: false
+        default: 'Mejoras y correcciones.'
+      ref:
+        description: 'Rama o commit a publicar'
+        required: false
+        default: 'ccr-f7ccd071-sk9k2e'
+      publicar:
+        description: 'Publicar de verdad (si se desmarca, solo compila y prueba)'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compilar y probar
+        id: build
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -e
+          case "$VERSION" in (*[!0-9A-Za-z.-]*|'') echo "Versión inválida: $VERSION"; exit 1;; esac
+          VC=$(( $(date +%s) / 60 ))
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease -Pvc=$VC -Pvn="$VERSION"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/TVLoader.apk
+          {
+            echo "## Novedades"
+            echo "$NOTES" | tr ';' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /'
+            echo
+            echo "<!-- versionCode: $VC -->"
+          } > notes.md
+          cat notes.md
+          echo "vc=$VC" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar versión oficial
+        if: ${{ inputs.publicar }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: TVLoader ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          prerelease: false
+          make_latest: 'true'
+          body_path: notes.md
+          files: out/TVLoader.apk
