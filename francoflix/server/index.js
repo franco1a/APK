@@ -15,9 +15,17 @@ app.set('trust proxy', 1)
 
 // Permite que la app instalada (APK) hable con este servidor desde otro origen.
 // Las sesiones usan tokens en el encabezado Authorization, no cookies.
+// Forma universal "api/?r=/ruta" (la misma que usa la versión PHP).
+app.use((req, _res, next) => {
+  if ((req.path === '/api/' || req.path === '/api') && typeof req.query.r === 'string' && req.query.r.startsWith('/')) {
+    req.url = '/api' + req.query.r
+  }
+  next()
+})
+
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*')
-  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-FF-Token')
   res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
   if (req.method === 'OPTIONS') return res.sendStatus(204)
   next()
@@ -56,6 +64,7 @@ function rateLimit(req, res, next) {
 }
 
 function bearer(req) {
+  if (req.get('x-ff-token')) return req.get('x-ff-token')
   const h = req.get('authorization') || ''
   return h.startsWith('Bearer ') ? h.slice(7) : ''
 }

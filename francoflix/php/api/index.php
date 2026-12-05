@@ -1,0 +1,409 @@
+<?php
+/**
+ * FrancoFlix — API para hosting común (Apache/Nginx + PHP 7.4 o superior).
+ * Misma API que server/index.js. Se llama como:  api/?r=/ruta
+ * Los datos se guardan en api/data/db.php (protegido: no se puede leer desde el navegador).
+ */
+declare(strict_types=1);
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+
+// Por si el hosting no tiene la extensión mbstring.
+if (!function_exists('mb_substr')) { function mb_substr($s, $start, $len = null) { return $len === null ? substr($s, $start) : substr($s, $start, $len); } }
+if (!function_exists('mb_strtolower')) { function mb_strtolower($s) { return strtolower($s); } }
+
+const SESSION_DAYS = 90;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+define('DATA_DIR', __DIR__ . '/data');
+define('DB_FILE', DATA_DIR . '/db.php');
+const DB_GUARD = "<?php http_response_code(404); exit; ?>\n";
+
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Authorization, Content-Type, X-FF-Token');
+header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
+
+set_exception_handler(function ($e) {
+    if ($e instanceof HttpError) { send($e->status, ['error' => $e->getMessage()]); }
+    error_log('FrancoFlix: ' . $e);
+    send(500, ['error' => 'Error interno del servidor.']);
+});
+
+class HttpError extends Exception {
+    public $status;
+    public function __construct(int $status, string $msg) { parent::__construct($msg); $this->status = $status; }
+}
+function fail(int $status, string $msg) { throw new HttpError($status, $msg); }
+function send(int $status, $data) {
+    http_response_code($status);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+function now_ms(): int { return (int) round(microtime(true) * 1000); }
+
+// ---------------- base de datos (archivo JSON con bloqueo) ----------------
+$DB = null; $LOCK = null;
+function db_open(): void {
+    global $DB, $LOCK;
+    if (!is_dir(DATA_DIR) && !@mkdir(DATA_DIR, 0755, true)) fail(500, 'No se pudo crear la carpeta api/data. Revisá los permisos.');
+    $LOCK = fopen(DATA_DIR . '/.lock', 'c');
+    if (!$LOCK) fail(500, 'La carpeta api/data no tiene permiso de escritura.');
+    flock($LOCK, LOCK_EX);
+    $empty = ['admin' => null, 'adminSessions' => [], 'accounts' => [], 'sessions' => [], 'repos' => [], 'attempts' => []];
+    $DB = $empty;
+    if (is_file(DB_FILE)) {
+        $raw = (string) file_get_contents(DB_FILE);
+        if (strpos($raw, DB_GUARD) === 0) $raw = substr($raw, strlen(DB_GUARD));
+        $data = json_decode($raw, true);
+        if (is_array($data)) $DB = array_merge($empty, $data);
+    }
+}
+function db_save(): void {
+    global $DB;
+    $tmp = DB_FILE . '.tmp';
+    $json = json_encode($DB, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (file_put_contents($tmp, DB_GUARD . $json) === false || !rename($tmp, DB_FILE)) {
+        fail(500, 'No se pudieron guardar los datos. Revisá los permisos de api/data.');
+    }
+}
+
+// ---------------- utilidades ----------------
+function body(): array {
+    static $b = null;
+    if ($b === null) {
+        $b = json_decode((string) file_get_contents('php://input'), true);
+        if (!is_array($b)) $b = [];
+    }
+    return $b;
+}
+function rid(): string { return bin2hex(random_bytes(8)); }
+function new_token(): string { return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); }
+function hash_token(string $t): string { return hash('sha256', $t); }
+function norm_code($c): string { return preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $c)); }
+function new_code(): string {
+    $s = '';
+    for ($i = 0; $i < 8; $i++) $s .= CODE_CHARS[random_int(0, strlen(CODE_CHARS) - 1)];
+    return substr($s, 0, 4) . '-' . substr($s, 4);
+}
+function unique_code(?string $exceptId = null): string {
+    global $DB;
+    do {
+        $c = new_code();
+        $dup = false;
+        foreach ($DB['accounts'] as $a) if ($a['id'] !== $exceptId && norm_code($a['code']) === norm_code($c)) $dup = true;
+    } while ($dup);
+    return $c;
+}
+function client_ip(): string { return $_SERVER['REMOTE_ADDR'] ?? '?'; }
+function rate_limit(string $what): void {
+    global $DB;
+    $key = client_ip() . '|' . $what;
+    $now = now_ms();
+    $list = array_values(array_filter($DB['attempts'][$key] ?? [], function ($t) use ($now) { return $now - $t < 600000; }));
+    if (count($list) >= 10) fail(429, 'Demasiados intentos. Probá de nuevo en unos minutos.');
+    $list[] = $now;
+    $DB['attempts'][$key] = $list;
+    // limpieza de entradas viejas
+    foreach ($DB['attempts'] as $k => $v) if (!$v || $now - max($v) > 600000) unset($DB['attempts'][$k]);
+    db_save();
+}
+function token_from_request(): string {
+    if (!empty($_SERVER['HTTP_X_FF_TOKEN'])) return (string) $_SERVER['HTTP_X_FF_TOKEN'];
+    $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    return strpos($h, 'Bearer ') === 0 ? substr($h, 7) : '';
+}
+function find_session(string $listName): ?int {
+    global $DB;
+    $t = token_from_request();
+    if ($t === '') return null;
+    $h = hash_token($t);
+    foreach ($DB[$listName] as $i => $s) {
+        if (hash_equals($s['tokenHash'], $h) && $s['expiresAt'] > now_ms()) return $i;
+    }
+    return null;
+}
+function new_session(string $listName, array $extra = []): string {
+    global $DB;
+    $t = new_token();
+    $DB[$listName] = array_values(array_filter($DB[$listName], function ($s) { return $s['expiresAt'] > now_ms(); }));
+    $DB[$listName][] = array_merge(['tokenHash' => hash_token($t), 'createdAt' => now_ms(), 'expiresAt' => now_ms() + SESSION_DAYS * 86400000], $extra);
+    return $t;
+}
+function require_admin(): void {
+    if (find_session('adminSessions') === null) fail(401, 'Sesión de administrador inválida.');
+}
+function &require_user(): array {
+    global $DB;
+    $i = find_session('sessions');
+    $acc = null;
+    if ($i !== null) foreach ($DB['accounts'] as $k => $a) if ($a['id'] === $DB['sessions'][$i]['accountId']) $acc = $k;
+    if ($acc === null || !$DB['accounts'][$acc]['enabled']) fail(401, 'Tu sesión terminó. Ingresá tu código de nuevo.');
+    $exp = $DB['accounts'][$acc]['expiresAt'] ?? null;
+    if ($exp && $exp < now_ms()) fail(401, 'Tu cuenta venció.');
+    return $DB['accounts'][$acc];
+}
+function &find_by_id(string $list, string $id): array {
+    global $DB;
+    foreach ($DB[$list] as $k => $x) if ($x['id'] === $id) return $DB[$list][$k];
+    fail(404, $list === 'repos' ? 'Repositorio no encontrado.' : 'Cuenta no encontrada.');
+}
+function public_account(array $a): array {
+    global $DB;
+    $devices = 0;
+    foreach ($DB['sessions'] as $s) if ($s['accountId'] === $a['id'] && $s['expiresAt'] > now_ms()) $devices++;
+    return ['id' => $a['id'], 'name' => $a['name'], 'code' => $a['code'], 'enabled' => $a['enabled'], 'createdAt' => $a['createdAt'],
+        'expiresAt' => $a['expiresAt'] ?? null, 'lastLogin' => $a['lastLogin'] ?? null, 'devices' => $devices];
+}
+function public_repo(array $r): array {
+    return ['id' => $r['id'], 'name' => $r['name'], 'description' => $r['description'], 'url' => $r['url'], 'source' => $r['source'],
+        'enabled' => $r['enabled'], 'count' => count($r['items']), 'errors' => $r['errors'], 'createdAt' => $r['createdAt'], 'updatedAt' => $r['updatedAt']];
+}
+
+// ---------------- formato de repositorio (igual que server/repo.js) ----------------
+function str_field($v, int $max = 2000): string { return is_string($v) ? mb_substr(trim($v), 0, $max) : ''; }
+function is_url(string $v): bool { return (bool) preg_match('#^https?://\S+$#i', $v); }
+function slugify(string $s): string {
+    $s = mb_strtolower($s);
+    $s = strtr($s, ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n','à'=>'a','è'=>'e','ì'=>'i','ò'=>'o','ù'=>'u','ç'=>'c','ã'=>'a','õ'=>'o','â'=>'a','ê'=>'e','ô'=>'o']);
+    return trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+}
+function pos_int($v, int $def): int { return (is_int($v) && $v > 0) ? $v : $def; }
+function parse_repo($json): array {
+    if (!is_array($json)) fail(400, 'El repositorio debe ser un objeto JSON.');
+    $list = (isset($json['items']) && is_array($json['items'])) ? $json['items'] : ((isset($json['titles']) && is_array($json['titles'])) ? $json['titles'] : null);
+    if ($list === null) fail(400, 'Falta la lista "items" con los títulos.');
+    $errors = []; $items = []; $seen = [];
+    foreach (array_slice(array_values($list), 0, 5000) as $idx => $raw) {
+        $raw = is_array($raw) ? $raw : [];
+        $title = str_field($raw['title'] ?? null, 200);
+        if ($title === '') { $errors[] = 'Título #' . ($idx + 1) . ': falta "title".'; continue; }
+        $episodes = [];
+        if (isset($raw['episodes']) && is_array($raw['episodes'])) {
+            foreach (array_values($raw['episodes']) as $i => $e) {
+                $e = is_array($e) ? $e : [];
+                $v = str_field($e['video'] ?? null);
+                if (!is_url($v)) continue;
+                $episodes[] = ['season' => pos_int($e['season'] ?? null, 1), 'episode' => pos_int($e['episode'] ?? null, $i + 1),
+                    'title' => str_field($e['title'] ?? null, 200) ?: 'Episodio ' . ($i + 1), 'description' => str_field($e['description'] ?? null),
+                    'duration' => str_field($e['duration'] ?? null, 40), 'video' => $v];
+            }
+        }
+        $video = str_field($raw['video'] ?? null);
+        if (!is_url($video) && !$episodes) { $errors[] = "\"$title\": necesita \"video\" (URL) o una lista \"episodes\"."; continue; }
+        $genres = [];
+        if (isset($raw['genres']) && is_array($raw['genres'])) {
+            foreach ($raw['genres'] as $g) { $g = str_field($g, 40); if ($g !== '') $genres[] = $g; }
+            $genres = array_slice($genres, 0, 8);
+        }
+        $poster = str_field($raw['poster'] ?? null); $backdrop = str_field($raw['backdrop'] ?? null); $trailer = str_field($raw['trailer'] ?? null);
+        $id = slugify(str_field($raw['id'] ?? null, 80) ?: $title) ?: 't' . $idx;
+        while (isset($seen[$id])) $id .= '-2';
+        $seen[$id] = true;
+        $items[] = [
+            'id' => $id, 'title' => $title,
+            'type' => $episodes ? 'series' : ((($raw['type'] ?? '') === 'series') ? 'series' : 'movie'),
+            'year' => is_int($raw['year'] ?? null) ? $raw['year'] : null,
+            'age' => str_field($raw['age'] ?? null, 10), 'duration' => str_field($raw['duration'] ?? null, 40),
+            'description' => str_field($raw['description'] ?? null), 'genres' => $genres,
+            'poster' => is_url($poster) ? $poster : '', 'backdrop' => is_url($backdrop) ? $backdrop : '',
+            'trailer' => is_url($trailer) ? $trailer : '', 'video' => is_url($video) ? $video : '',
+            'episodes' => $episodes, 'featured' => ($raw['featured'] ?? null) === true,
+        ];
+    }
+    return ['name' => str_field($json['name'] ?? null, 80) ?: 'Repositorio sin nombre', 'description' => str_field($json['description'] ?? null, 300),
+        'items' => $items, 'errors' => array_slice($errors, 0, 50)];
+}
+function fetch_repo(string $url): array {
+    if (!is_url($url)) fail(400, 'La URL debe empezar con http:// o https://');
+    $text = null; $status = 0;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5,
+            CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            CURLOPT_USERAGENT => 'FrancoFlix/1.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
+        $text = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($text === false) fail(400, 'No se pudo descargar el repositorio: ' . $err);
+    } elseif (ini_get('allow_url_fopen')) {
+        $ctx = stream_context_create(['http' => ['timeout' => 15, 'header' => "Accept: application/json\r\nUser-Agent: FrancoFlix/1.0\r\n", 'ignore_errors' => true]]);
+        $text = @file_get_contents($url, false, $ctx);
+        if ($text === false) fail(400, 'No se pudo descargar el repositorio.');
+        $status = 200;
+        if (isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m)) $status = (int) $m[1];
+    } else {
+        fail(400, 'Este hosting no permite descargar URLs (falta cURL). Usá la opción "Pegar JSON".');
+    }
+    if ($status >= 400) fail(400, "El servidor respondió $status.");
+    if (strlen($text) > 10000000) fail(400, 'El archivo es demasiado grande (máx. 10 MB).');
+    $json = json_decode($text, true);
+    if ($json === null) fail(400, 'El archivo no es un JSON válido.');
+    return parse_repo($json);
+}
+
+// ---------------- rutas ----------------
+$r = $_GET['r'] ?? '';
+if ($r === '' && !empty($_SERVER['PATH_INFO'])) $r = $_SERVER['PATH_INFO'];
+$r = '/' . ltrim((string) $r, '/');
+$m = $_SERVER['REQUEST_METHOD'];
+$parts = explode('/', trim($r, '/'));
+
+db_open();
+
+// ----- administrador -----
+if ($r === '/admin/status' && $m === 'GET') {
+    send(200, ['needsSetup' => !$DB['admin'], 'loggedIn' => find_session('adminSessions') !== null]);
+}
+if ($r === '/admin/setup' && $m === 'POST') {
+    rate_limit('setup');
+    if ($DB['admin']) fail(409, 'El administrador ya fue creado.');
+    $pw = body()['password'] ?? null;
+    if (!is_string($pw) || strlen($pw) < 8) fail(400, 'La contraseña debe tener al menos 8 caracteres.');
+    $DB['admin'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT)];
+    $t = new_session('adminSessions');
+    db_save();
+    send(200, ['token' => $t]);
+}
+if ($r === '/admin/login' && $m === 'POST') {
+    rate_limit('admin-login');
+    $pw = body()['password'] ?? null;
+    if (!$DB['admin'] || !is_string($pw) || !password_verify($pw, $DB['admin']['hash'])) fail(401, 'Contraseña incorrecta.');
+    $t = new_session('adminSessions');
+    db_save();
+    send(200, ['token' => $t]);
+}
+if ($r === '/admin/logout' && $m === 'POST') {
+    require_admin();
+    $h = hash_token(token_from_request());
+    $DB['adminSessions'] = array_values(array_filter($DB['adminSessions'], function ($s) use ($h) { return $s['tokenHash'] !== $h; }));
+    db_save();
+    send(200, ['ok' => true]);
+}
+if ($r === '/admin/password' && $m === 'POST') {
+    require_admin();
+    $b = body();
+    if (!password_verify((string) ($b['current'] ?? ''), $DB['admin']['hash'])) fail(400, 'La contraseña actual no es correcta.');
+    $pw = $b['password'] ?? null;
+    if (!is_string($pw) || strlen($pw) < 8) fail(400, 'La contraseña nueva debe tener al menos 8 caracteres.');
+    $DB['admin'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT)];
+    db_save();
+    send(200, ['ok' => true]);
+}
+
+// cuentas
+if ($parts[0] === 'admin' && ($parts[1] ?? '') === 'accounts') {
+    require_admin();
+    $id = $parts[2] ?? null;
+    if (!$id && $m === 'GET') send(200, array_map('public_account', $DB['accounts']));
+    if (!$id && $m === 'POST') {
+        $b = body();
+        $name = mb_substr(trim((string) ($b['name'] ?? '')), 0, 60);
+        if ($name === '') fail(400, 'Poné un nombre para la cuenta.');
+        $days = (float) ($b['days'] ?? 0);
+        $acc = ['id' => rid(), 'name' => $name, 'code' => unique_code(), 'enabled' => true, 'createdAt' => now_ms(),
+            'expiresAt' => $days > 0 ? now_ms() + (int) ($days * 86400000) : null];
+        $DB['accounts'][] = $acc;
+        db_save();
+        send(200, public_account($acc));
+    }
+    if ($id && $m === 'PATCH') {
+        $acc = &find_by_id('accounts', $id);
+        $b = body();
+        if (isset($b['enabled']) && is_bool($b['enabled'])) $acc['enabled'] = $b['enabled'];
+        if (isset($b['name']) && is_string($b['name']) && trim($b['name']) !== '') $acc['name'] = mb_substr(trim($b['name']), 0, 60);
+        if (array_key_exists('days', $b)) { $d = (float) $b['days']; $acc['expiresAt'] = $d > 0 ? now_ms() + (int) ($d * 86400000) : null; }
+        if (!empty($b['regenerate']) || !empty($b['logoutAll'])) {
+            if (!empty($b['regenerate'])) $acc['code'] = unique_code($acc['id']);
+            $DB['sessions'] = array_values(array_filter($DB['sessions'], function ($s) use ($id) { return $s['accountId'] !== $id; }));
+        }
+        db_save();
+        send(200, public_account($acc));
+    }
+    if ($id && $m === 'DELETE') {
+        $DB['accounts'] = array_values(array_filter($DB['accounts'], function ($a) use ($id) { return $a['id'] !== $id; }));
+        $DB['sessions'] = array_values(array_filter($DB['sessions'], function ($s) use ($id) { return $s['accountId'] !== $id; }));
+        db_save();
+        send(200, ['ok' => true]);
+    }
+}
+
+// repositorios
+if ($parts[0] === 'admin' && ($parts[1] ?? '') === 'repos') {
+    require_admin();
+    $id = $parts[2] ?? null; $sub = $parts[3] ?? null;
+    if (!$id && $m === 'GET') send(200, array_map('public_repo', $DB['repos']));
+    if (!$id && $m === 'POST') {
+        $b = body();
+        $url = trim((string) ($b['url'] ?? ''));
+        if ($url !== '') { $parsed = fetch_repo($url); $source = 'url'; }
+        elseif (!empty($b['json'])) {
+            $obj = is_string($b['json']) ? json_decode($b['json'], true) : $b['json'];
+            if ($obj === null) fail(400, 'El texto pegado no es un JSON válido.');
+            $parsed = parse_repo($obj); $source = 'manual';
+        } else fail(400, 'Pegá la URL del repositorio o su contenido JSON.');
+        if (!$parsed['items']) fail(400, 'El repositorio no tiene ningún título válido. ' . implode(' ', array_slice($parsed['errors'], 0, 3)));
+        $repo = array_merge(['id' => rid(), 'url' => $url, 'source' => $source, 'enabled' => true, 'createdAt' => now_ms(), 'updatedAt' => now_ms()], $parsed);
+        $DB['repos'][] = $repo;
+        db_save();
+        send(200, public_repo($repo));
+    }
+    if ($id && $sub === 'items' && $m === 'GET') { $repo = find_by_id('repos', $id); send(200, $repo['items']); }
+    if ($id && $sub === 'refresh' && $m === 'POST') {
+        $repo = &find_by_id('repos', $id);
+        if (!$repo['url']) fail(400, 'Este repositorio se cargó a mano; no tiene URL para actualizar.');
+        $repo = array_merge($repo, fetch_repo($repo['url']), ['updatedAt' => now_ms()]);
+        db_save();
+        send(200, public_repo($repo));
+    }
+    if ($id && !$sub && $m === 'PATCH') {
+        $repo = &find_by_id('repos', $id);
+        $b = body();
+        if (isset($b['enabled']) && is_bool($b['enabled'])) $repo['enabled'] = $b['enabled'];
+        db_save();
+        send(200, public_repo($repo));
+    }
+    if ($id && !$sub && $m === 'DELETE') {
+        $DB['repos'] = array_values(array_filter($DB['repos'], function ($x) use ($id) { return $x['id'] !== $id; }));
+        db_save();
+        send(200, ['ok' => true]);
+    }
+}
+
+// ----- app (usuarios) -----
+if ($r === '/login' && $m === 'POST') {
+    rate_limit('login');
+    $code = norm_code(body()['code'] ?? '');
+    $found = null;
+    if ($code !== '') foreach ($DB['accounts'] as $k => $a) if (norm_code($a['code']) === $code) $found = $k;
+    if ($found === null) fail(401, 'Código incorrecto.');
+    $acc = &$DB['accounts'][$found];
+    if (!$acc['enabled']) fail(403, 'Esta cuenta está desactivada.');
+    if (!empty($acc['expiresAt']) && $acc['expiresAt'] < now_ms()) fail(403, 'Esta cuenta venció.');
+    $t = new_session('sessions', ['accountId' => $acc['id'], 'device' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160)]);
+    $acc['lastLogin'] = now_ms();
+    db_save();
+    send(200, ['token' => $t, 'account' => ['name' => $acc['name']]]);
+}
+if ($r === '/me' && $m === 'GET') { $a = require_user(); send(200, ['name' => $a['name']]); }
+if ($r === '/logout' && $m === 'POST') {
+    require_user();
+    $h = hash_token(token_from_request());
+    $DB['sessions'] = array_values(array_filter($DB['sessions'], function ($s) use ($h) { return $s['tokenHash'] !== $h; }));
+    db_save();
+    send(200, ['ok' => true]);
+}
+if ($r === '/catalog' && $m === 'GET') {
+    require_user();
+    $repos = array_values(array_filter($DB['repos'], function ($x) { return $x['enabled']; }));
+    $items = [];
+    foreach ($repos as $rp) foreach ($rp['items'] as $it) {
+        $items[] = array_merge($it, ['id' => $rp['id'] . ':' . $it['id'], 'repoId' => $rp['id'], 'repoName' => $rp['name']]);
+    }
+    send(200, ['repos' => array_map(function ($x) { return ['id' => $x['id'], 'name' => $x['name']]; }, $repos), 'items' => $items]);
+}
+
+fail(404, 'No encontrado.');

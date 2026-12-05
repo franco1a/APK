@@ -32,6 +32,19 @@ Durante el desarrollo: `npm run dev:server` en una terminal y `npm run dev` en o
 Variables opcionales: `PORT` (por defecto 3001) y `DATA_DIR` (carpeta donde se guarda `db.json`; por defecto `server/data/`).
 Hacé copia de seguridad de esa carpeta: ahí están las cuentas, los repositorios y la contraseña (cifrada).
 
+## Subirla a un hosting (PHP) — sin Node
+
+Para hostings comunes (cPanel, `public_html`, `htdocs`) hay una versión del servidor en **PHP** (`php/api/index.php`)
+con exactamente las mismas funciones. Armá el zip con:
+
+```bash
+./scripts/build-hosting-zip.sh     # genera FrancoFlix-hosting.zip
+```
+
+Subí la carpeta `francoflix` del zip a `public_html` y abrí `https://tu-dominio/francoflix/#/panel`.
+Requisitos: PHP 7.4 o superior (con cURL para agregar repositorios por URL) y permiso de escritura en `api/data`.
+Las instrucciones paso a paso están en `LEEME.txt` dentro del zip. GitHub Actions también publica el zip en Releases.
+
 ## App para Android, Android TV, Google TV y Fire TV
 
 GitHub Actions compila el APK en cada cambio (`.github/workflows/francoflix-android.yml`) y lo publica con un enlace fijo:

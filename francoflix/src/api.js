@@ -7,14 +7,23 @@ export const setServer = (url) => {
   else localStorage.removeItem('ff-server')
 }
 
+// Las rutas se piden como "api/?r=/ruta": funciona igual con el servidor Node y con la versión PHP
+// (hosting común), incluso dentro de una subcarpeta y sin reglas de reescritura.
+function apiUrl(path) {
+  const server = getServer()
+  const r = encodeURIComponent(path.replace(/^\/api/, ''))
+  return (server ? server + '/' : '') + 'api/?r=' + r
+}
+
 export async function api(path, { token, method = 'GET', body } = {}) {
   let res
   try {
-    res = await fetch(getServer() + path, {
+    res = await fetch(apiUrl(path), {
       method,
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        // Encabezado propio: algunos hostings borran "Authorization" antes de llegar a PHP.
+        ...(token ? { 'X-FF-Token': token } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     })

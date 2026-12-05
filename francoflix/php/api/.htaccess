@@ -1,0 +1,4 @@
+# FrancoFlix API. Algunos hostings no pasan "Authorization" a PHP (la app igual usa X-FF-Token).
+<IfModule mod_setenvif.c>
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>

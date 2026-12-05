@@ -1,0 +1,55 @@
+FRANCOFLIX - INSTALACIÓN EN HOSTING (Apache o Nginx con PHP 7.4 o superior)
+===========================================================================
+
+1. Descomprimí el zip. Vas a tener la carpeta "francoflix".
+2. Subí la carpeta "francoflix" a public_html (o htdocs / www) de tu hosting.
+   También podés subir solo su CONTENIDO directo a public_html si querés que
+   la app quede en la raíz del dominio.
+3. La carpeta  francoflix/api/data  tiene que tener permiso de escritura
+   (755 casi siempre alcanza; si da error de permisos, probá 775).
+
+ABRIR
+-----
+  Panel de control:  https://TU-DOMINIO/francoflix/#/panel
+  App:               https://TU-DOMINIO/francoflix/
+
+PRIMEROS PASOS
+--------------
+  1) Abrí el panel: la primera vez te pide crear la contraseña del administrador.
+  2) "Cuentas y códigos": creá una cuenta. Te da un código tipo ABCD-EFGH.
+  3) "Repositorios": agregá tu repositorio (URL de un archivo JSON o pegando el JSON).
+     Para probar, podés usar el ejemplo incluido:
+        https://TU-DOMINIO/francoflix/repo-ejemplo.json
+  4) Abrí la app, ingresá el código y vas a ver el catálogo.
+
+APP INSTALADA (Android, Android TV, Google TV, Fire TV)
+-------------------------------------------------------
+  Descargá el APK:
+    https://github.com/franco1a/APK/releases/download/francoflix-latest/FrancoFlix.apk
+  En la pantalla de ingreso, en "Dirección del servidor" escribí:
+    https://TU-DOMINIO/francoflix
+  (el panel muestra la dirección exacta en "Ajustes").
+
+DATOS Y COPIA DE SEGURIDAD
+--------------------------
+  Todo (cuentas, repositorios, contraseña cifrada) se guarda en:
+    francoflix/api/data/db.php
+  Ese archivo no se puede leer desde el navegador. Hacé copia de seguridad
+  descargándolo por FTP o el administrador de archivos.
+
+  ¿Olvidaste la contraseña del panel? Borrá db.php (se pierden cuentas y
+  repositorios) o pedime cómo resetear solo la contraseña.
+
+FORMATO DEL REPOSITORIO
+-----------------------
+  {
+    "name": "Mi repositorio",
+    "items": [
+      { "title": "Mi película", "video": "https://.../video.mp4",
+        "poster": "https://.../poster.jpg", "genres": ["Drama"], "year": 2024 },
+      { "title": "Mi serie", "episodes": [
+          { "season": 1, "episode": 1, "title": "Piloto", "video": "https://.../s1e1.mp4" } ] }
+    ]
+  }
+  Videos: .mp4, .webm o .m3u8 (HLS). Ver repo-ejemplo.json.
+  Agregá solamente contenido que tengas derecho a distribuir.

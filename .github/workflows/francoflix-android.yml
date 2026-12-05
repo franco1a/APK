@@ -69,10 +69,17 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/FrancoFlix.apk"
           fi
 
+      - name: Armar zip para hosting (PHP)
+        run: |
+          ./scripts/build-hosting-zip.sh
+          cp FrancoFlix-hosting.zip "$GITHUB_WORKSPACE/"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: FrancoFlix-apk
-          path: FrancoFlix.apk
+          name: FrancoFlix
+          path: |
+            FrancoFlix.apk
+            FrancoFlix-hosting.zip
 
       # Publica el APK con un enlace fijo, fácil de abrir desde la app "Downloader" en Fire TV / Android TV.
       - name: Publicar en Releases
@@ -85,5 +92,8 @@ jobs:
           make_latest: false
           body: |
             Versión 1.0.${{ github.run_number }} — compilada desde ${{ github.ref_name }} (${{ github.sha }}).
-            Enlace directo: https://github.com/${{ github.repository }}/releases/download/francoflix-latest/FrancoFlix.apk
-          files: FrancoFlix.apk
+            APK: https://github.com/${{ github.repository }}/releases/download/francoflix-latest/FrancoFlix.apk
+            Zip para hosting (PHP): https://github.com/${{ github.repository }}/releases/download/francoflix-latest/FrancoFlix-hosting.zip
+          files: |
+            FrancoFlix.apk
+            FrancoFlix-hosting.zip
