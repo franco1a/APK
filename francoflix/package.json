@@ -1,15 +1,18 @@
 {
   "name": "francoflix",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:server": "node --watch server/index.js",
     "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "start": "node server/index.js",
+    "lint": "oxlint"
   },
   "dependencies": {
+    "express": "^5.3.0",
+    "hls.js": "^1.7.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

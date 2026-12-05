@@ -1,0 +1,39 @@
+{
+  "name": "Películas abiertas",
+  "description": "Cortos de la Blender Foundation con licencia Creative Commons.",
+  "items": [
+    {
+      "id": "sintel",
+      "title": "Sintel",
+      "year": 2010,
+      "age": "13+",
+      "duration": "15 min",
+      "genres": ["Fantasía", "Animación"],
+      "description": "Una joven guerrera busca al pequeño dragón que una vez rescató.",
+      "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/400px-Sintel_poster.jpg",
+      "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+      "featured": true
+    },
+    {
+      "id": "big-buck-bunny",
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "age": "ATP",
+      "duration": "10 min",
+      "genres": ["Comedia", "Animación"],
+      "description": "Un conejo gigante y bonachón se cansa de tres roedores traviesos.",
+      "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+    },
+    {
+      "id": "cortos-abiertos",
+      "title": "Cortos Abiertos",
+      "type": "series",
+      "genres": ["Animación", "Ciencia ficción"],
+      "description": "Ejemplo de serie: cada episodio es un corto abierto.",
+      "episodes": [
+        { "season": 1, "episode": 1, "title": "Elephants Dream", "duration": "11 min", "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" },
+        { "season": 1, "episode": 2, "title": "Tears of Steel", "duration": "12 min", "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
+      ]
+    }
+  ]
+}

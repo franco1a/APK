@@ -18,7 +18,7 @@ export default function Row({ title, items, large, onOpen, ranked }) {
           {items.map((item, i) => (
             <button key={item.id} className={`card ${ranked ? 'card--ranked' : ''}`} onClick={() => onOpen(item)}>
               {ranked && <span className="card__rank">{i + 1}</span>}
-              <Poster item={item} large={large} />
+              <Poster item={item} large={large || ranked} />
             </button>
           ))}
         </div>

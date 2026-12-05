@@ -32,7 +32,7 @@
 /* ---------- Hero ---------- */
 .hero { position: relative; height: 88vh; min-height: 520px; overflow: hidden; background: linear-gradient(135deg, var(--c1), var(--c2)); }
 .hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fade 1s; }
-.hero__fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.35) 45%, transparent 70%), linear-gradient(0deg, var(--bg) 0%, transparent 35%); }
+.hero__fade { position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 0%, transparent 35%), linear-gradient(90deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.35) 45%, transparent 70%); }
 .hero__content { position: absolute; left: 4vw; bottom: 22%; max-width: 560px; animation: rise .7s ease; }
 .hero__kicker { margin: 0 0 8px; font-size: 13px; letter-spacing: .25em; color: #ddd; }
 .hero__kicker b { color: var(--red); font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: 0; margin-right: 4px; }
@@ -128,4 +128,58 @@
   .modal__head { left: 20px; right: 20px; bottom: 16px; }
   .modal__similar { padding: 0 20px 24px; }
   .avatar--big { width: 96px; height: 96px; font-size: 42px; }
+}
+
+/* ---------- Ingreso con código ---------- */
+.login { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 90px 16px 40px; overflow: hidden; }
+.login__bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 0%, rgba(229,9,20,.35), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(120,20,160,.3), transparent 50%), var(--bg); }
+.login__box { position: relative; width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 40px 36px; border-radius: 12px; background: rgba(0,0,0,.72); box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: rise .5s ease; }
+.login__box h1 { margin: 0; font-size: 30px; }
+.login__hint { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+.login__code { font: 700 28px ui-monospace, monospace; letter-spacing: .2em; text-align: center; padding: 16px; border-radius: 8px; border: 2px solid #444; background: #16161a; color: #fff; outline: none; text-transform: uppercase; }
+.login__code:focus { border-color: #fff; }
+.login__server { padding: 12px; border-radius: 6px; border: 1px solid #444; background: #16161a; color: #fff; font: inherit; font-size: 14px; outline: none; }
+.login__error { margin: 0; padding: 10px 12px; border-radius: 6px; background: #e87c03; color: #fff; font-size: 14px; }
+.login__link { color: var(--muted); font-size: 13px; text-decoration: underline; align-self: center; }
+.btn--red { background: var(--red); color: #fff; justify-content: center; padding: 14px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Estado vacío / carga ---------- */
+.empty { min-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 120px 24px 40px; }
+.empty h1 { margin: 10px 0 0; font-size: clamp(24px, 3.4vw, 38px); }
+.empty p { margin: 0 0 10px; color: var(--muted); max-width: 520px; line-height: 1.5; }
+.spinner { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #333; border-top-color: var(--red); animation: spin .8s linear infinite; margin: 20px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Menú de cuenta ---------- */
+.nav__account { position: relative; }
+.avatar { background: var(--red); }
+.nav__menu { position: absolute; right: 0; top: 44px; min-width: 180px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,.92); border: 1px solid #333; }
+.nav__menu p { margin: 4px 6px 10px; font-weight: 700; }
+.nav__menu button { width: 100%; text-align: left; padding: 8px 6px; border-top: 1px solid #333; color: #ddd; }
+.nav__menu button:hover { text-decoration: underline; }
+
+/* ---------- Imágenes ---------- */
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.modal__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Episodios ---------- */
+.episodes { padding: 0 40px 24px; }
+.episodes__head { display: flex; justify-content: space-between; align-items: center; }
+.episodes__head h3 { font-size: 22px; }
+.episodes select { background: #242424; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 8px 12px; font: inherit; }
+.episode { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 18px 16px; border-bottom: 1px solid #333; border-radius: 6px; }
+.episode:hover { background: #2a2a2a; }
+.episode__num { font-size: 24px; color: #aaa; width: 28px; text-align: center; }
+.episode__info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.episode__info small { color: var(--muted); line-height: 1.4; }
+.episode__dur { color: #ccc; font-size: 14px; }
+
+/* ---------- Reproductor ---------- */
+.player__next { position: absolute; right: 24px; bottom: 90px; z-index: 2; padding: 12px 20px; border-radius: 6px; background: #fff; color: #000; font-weight: 700; }
+.player__error { position: absolute; z-index: 2; padding: 14px 20px; border-radius: 8px; background: rgba(0,0,0,.8); }
+
+@media (max-width: 720px) {
+  .episodes { padding: 0 20px 20px; }
+  .login__box { padding: 30px 22px; }
 }

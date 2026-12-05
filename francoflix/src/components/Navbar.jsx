@@ -5,11 +5,11 @@ const links = [
   ['home', 'Inicio'],
   ['series', 'Series'],
   ['movies', 'Películas'],
-  ['originals', 'Originales'],
   ['mylist', 'Mi lista'],
 ]
 
-export default function Navbar({ view, setView, query, setQuery, profile, onSwitchProfile }) {
+export default function Navbar({ view, setView, query, setQuery, account, onLogout }) {
+  const [menu, setMenu] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const inputRef = useRef(null)
@@ -51,9 +51,17 @@ export default function Navbar({ view, setView, query, setQuery, profile, onSwit
             ref={inputRef}
           />
         </div>
-        <button className="nav__profile" onClick={onSwitchProfile} title="Cambiar perfil">
-          <span className="avatar" style={{ background: profile.color }}>{profile.kids ? '★' : profile.name[0]}</span>
-        </button>
+        <div className="nav__account">
+          <button className="nav__profile" onClick={() => setMenu((m) => !m)} title={account.name}>
+            <span className="avatar">{account.name[0]?.toUpperCase()}</span>
+          </button>
+          {menu && (
+            <div className="nav__menu" onMouseLeave={() => setMenu(false)}>
+              <p>{account.name}</p>
+              <button onClick={onLogout}>Cerrar sesión</button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

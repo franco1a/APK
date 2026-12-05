@@ -1,27 +1,46 @@
 # FrancoFlix
 
-Aplicación de streaming hecha en **React + Vite**, inspirada en la experiencia de las grandes plataformas de video.
+Aplicación de streaming con estilo inspirado en Netflix, en **React + Vite**, con un **servidor Node (Express)** y un **panel de control**.
 
-## Funciones
-- Selector de perfiles ("¿Quién está viendo?"), con perfil **Niños** que sólo muestra contenido ATP.
-- Portada con video de fondo que rota entre títulos destacados.
-- Filas con desplazamiento horizontal: Top 10, Tendencias, Originales FrancoFlix, géneros…
-- Ficha de detalle con títulos similares y botón **+ Mi lista** (se guarda por perfil).
-- Reproductor a pantalla completa que recuerda en qué minuto te quedaste ("Seguir viendo").
-- Secciones Series, Películas, Originales y Mi lista, y buscador por título o género.
-- Diseño adaptable a celular, tablet y TV.
+La app viene **vacía**: el contenido aparece cuando el administrador agrega un repositorio desde el panel.
+Para entrar a la app hace falta un **código** que se crea en el panel.
+
+## Partes
+
+| Parte | Dirección | Para qué |
+|-------|-----------|----------|
+| App | `/` | Ingreso con código, portada, filas por género y repositorio, buscador, Mi lista, Seguir viendo, series con temporadas y episodios, reproductor (MP4, WebM y HLS `.m3u8`). |
+| Panel de control | `/#/panel` | Contraseña de administrador, repositorios (agregar por URL o pegando el JSON, actualizar, ocultar, eliminar, ver títulos), cuentas y códigos (crear, vencimiento, desactivar, código nuevo, cerrar sesiones). |
+| API | `/api/...` | La usan la app y el panel. |
 
 ## Cómo correrla
+
 ```bash
 cd francoflix
 npm install
-npm run dev      # desarrollo en http://localhost:5173
-npm run build    # versión de producción en dist/
+npm run build     # arma la web en dist/
+npm start         # servidor en http://localhost:3001
 ```
 
-## Catálogo
-El catálogo está en `src/data.js`. Para agregar un título, sumá un objeto con `title`, `description`,
-`genres`, `colors` (degradado del póster) y `video` (URL de un .mp4 que tengas derecho a usar).
+1. Abrí `http://localhost:3001/#/panel` y creá la contraseña del administrador (solo la primera vez).
+2. En **Cuentas y códigos**, creá una cuenta: te da un código tipo `ABCD-EFGH`.
+3. En **Repositorios**, agregá tu repositorio (URL de un JSON o pegando el contenido).
+4. Abrí `http://localhost:3001/`, ingresá el código y vas a ver el catálogo.
 
-Los videos incluidos son películas abiertas de la Blender Foundation (Creative Commons) y clips de
-muestra públicos; los "Originales FrancoFlix" son títulos ficticios de demostración.
+Durante el desarrollo: `npm run dev:server` en una terminal y `npm run dev` en otra (Vite manda `/api` al servidor).
+
+Variables opcionales: `PORT` (por defecto 3001) y `DATA_DIR` (carpeta donde se guarda `db.json`; por defecto `server/data/`).
+Hacé copia de seguridad de esa carpeta: ahí están las cuentas, los repositorios y la contraseña (cifrada).
+
+## Repositorios
+
+FrancoFlix usa un formato JSON propio, explicado en [docs/FORMATO-REPOSITORIO.md](docs/FORMATO-REPOSITORIO.md),
+con un ejemplo en [docs/repo-ejemplo.json](docs/repo-ejemplo.json). No es compatible con extensiones ni plugins de otras apps.
+
+Agregá solamente contenido que tengas derecho a distribuir.
+
+## Seguridad
+
+- La contraseña del administrador se guarda cifrada (scrypt) y las sesiones son tokens aleatorios guardados como hash.
+- Los intentos de ingreso están limitados (10 cada 10 minutos por IP).
+- Para usarla fuera de tu casa, poné el servidor detrás de HTTPS.
