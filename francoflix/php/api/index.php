@@ -1,7 +1,7 @@
 <?php
 /**
  * FrancoFlix — API para hosting común (Apache/Nginx + PHP 7.4 o superior).
- * Misma API que server/index.js. Se llama como:  api/?r=/ruta
+ * Misma API que server/index.js. Se llama como:  api/index.php?r=/ruta
  * Los datos se guardan en api/data/db.php (protegido: no se puede leer desde el navegador).
  */
 declare(strict_types=1);
@@ -20,7 +20,7 @@ const DB_GUARD = "<?php http_response_code(404); exit; ?>\n";
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Authorization, Content-Type, X-FF-Token');
+header('Access-Control-Allow-Headers: Authorization, Content-Type, X-FF-Token, X-FF-Method');
 header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -250,6 +250,9 @@ $r = $_GET['r'] ?? '';
 if ($r === '' && !empty($_SERVER['PATH_INFO'])) $r = $_SERVER['PATH_INFO'];
 $r = '/' . ltrim((string) $r, '/');
 $m = $_SERVER['REQUEST_METHOD'];
+// PATCH/DELETE pueden venir como POST + X-FF-Method (servidores o firewalls que los bloquean).
+$override = strtoupper((string) ($_SERVER['HTTP_X_FF_METHOD'] ?? ''));
+if ($m === 'POST' && in_array($override, ['PATCH', 'DELETE', 'PUT'], true)) $m = $override;
 $parts = explode('/', trim($r, '/'));
 
 db_open();

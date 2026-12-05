@@ -17,15 +17,17 @@ app.set('trust proxy', 1)
 // Las sesiones usan tokens en el encabezado Authorization, no cookies.
 // Forma universal "api/?r=/ruta" (la misma que usa la versión PHP).
 app.use((req, _res, next) => {
-  if ((req.path === '/api/' || req.path === '/api') && typeof req.query.r === 'string' && req.query.r.startsWith('/')) {
+  if (['/api', '/api/', '/api/index.php'].includes(req.path) && typeof req.query.r === 'string' && req.query.r.startsWith('/')) {
     req.url = '/api' + req.query.r
   }
+  const override = String(req.get('x-ff-method') || '').toUpperCase()
+  if (req.method === 'POST' && ['PATCH', 'DELETE', 'PUT'].includes(override)) req.method = override
   next()
 })
 
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*')
-  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-FF-Token')
+  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-FF-Token, X-FF-Method')
   res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
   if (req.method === 'OPTIONS') return res.sendStatus(204)
   next()

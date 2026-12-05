@@ -53,3 +53,27 @@ FORMATO DEL REPOSITORIO
   }
   Videos: .mp4, .webm o .m3u8 (HLS). Ver repo-ejemplo.json.
   Agregá solamente contenido que tengas derecho a distribuir.
+
+VPS CON AAPANEL (Nginx)
+-----------------------
+  1) aaPanel > Website > Add site: escribí tu dominio (o la IP del VPS) y elegí
+     PHP 7.4 o superior (8.x recomendado). Base de datos: no hace falta.
+  2) Files: entrá a /www/wwwroot/TU-DOMINIO, subí FrancoFlix-hosting.zip y
+     hacé clic derecho > Unzip (Descomprimir).
+       - Para usarla en  http://TU-DOMINIO/francoflix/  dejá la carpeta "francoflix".
+       - Para usarla en la raíz  http://TU-DOMINIO/  mové el CONTENIDO de "francoflix"
+         a /www/wwwroot/TU-DOMINIO (y borrá el index.html de bienvenida de aaPanel
+         si te pregunta reemplazarlo, aceptá).
+  3) Permisos: la carpeta api/data tiene que ser del usuario "www".
+     En Files, clic derecho sobre la carpeta "francoflix" > Permission:
+     755, owner www, marcá "Apply to subdirectories".
+  4) Protección extra de los datos (recomendado): Website > tu sitio > Config,
+     y pegá dentro del bloque "server { ... }" antes del primer "location":
+
+        location ^~ /francoflix/api/data/ { return 404; }
+
+     (si la pusiste en la raíz, usá:  location ^~ /api/data/ { return 404; } )
+     Guardá. Igual el archivo de datos ya devuelve 404 aunque no pongas esta regla.
+  5) SSL (opcional pero recomendado): Website > tu sitio > SSL > Let's Encrypt.
+  6) Firewall: si entrás por IP y no abre, en aaPanel > Security abrí el puerto 80
+     (y 443 si usás SSL), y también en el firewall de tu proveedor del VPS.

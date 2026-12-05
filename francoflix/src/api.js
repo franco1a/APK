@@ -7,25 +7,28 @@ export const setServer = (url) => {
   else localStorage.removeItem('ff-server')
 }
 
-// Las rutas se piden como "api/?r=/ruta": funciona igual con el servidor Node y con la versión PHP
-// (hosting común), incluso dentro de una subcarpeta y sin reglas de reescritura.
+// Las rutas se piden como "api/index.php?r=/ruta": funciona igual con el servidor Node y con la versión PHP
+// (Apache, Nginx, aaPanel, cPanel), incluso dentro de una subcarpeta y sin reglas de reescritura.
 function apiUrl(path) {
   const server = getServer()
   const r = encodeURIComponent(path.replace(/^\/api/, ''))
-  return (server ? server + '/' : '') + 'api/?r=' + r
+  return (server ? server + '/' : '') + 'api/index.php?r=' + r
 }
 
 export async function api(path, { token, method = 'GET', body } = {}) {
   let res
   try {
+    // PATCH y DELETE viajan como POST + X-FF-Method: algunos servidores y firewalls los bloquean.
+    const tunneled = method !== 'GET' && method !== 'POST'
     res = await fetch(apiUrl(path), {
-      method,
+      method: tunneled ? 'POST' : method,
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(tunneled ? { 'X-FF-Method': method } : {}),
+        ...(body || tunneled ? { 'Content-Type': 'application/json' } : {}),
         // Encabezado propio: algunos hostings borran "Authorization" antes de llegar a PHP.
         ...(token ? { 'X-FF-Token': token } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? JSON.stringify(body) : tunneled ? '{}' : undefined,
     })
   } catch {
     throw Object.assign(new Error('No se pudo conectar con el servidor.'), { status: 0 })
