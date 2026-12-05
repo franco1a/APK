@@ -32,6 +32,52 @@ Durante el desarrollo: `npm run dev:server` en una terminal y `npm run dev` en o
 Variables opcionales: `PORT` (por defecto 3001) y `DATA_DIR` (carpeta donde se guarda `db.json`; por defecto `server/data/`).
 Hacé copia de seguridad de esa carpeta: ahí están las cuentas, los repositorios y la contraseña (cifrada).
 
+## App para Android, Android TV, Google TV y Fire TV
+
+GitHub Actions compila el APK en cada cambio (`.github/workflows/francoflix-android.yml`) y lo publica con un enlace fijo:
+
+`https://github.com/franco1a/APK/releases/download/francoflix-latest/FrancoFlix.apk`
+
+**Celulares y tablets Android:** abrí el enlace en el navegador, descargá el APK y aceptá "Instalar apps de origen desconocido".
+
+**Fire TV / Fire Stick:** Configuración → Mi Fire TV → Opciones para desarrolladores → activá "Apps de origen desconocido".
+Instalá la app **Downloader** desde la tienda de Amazon, escribí el enlace de arriba e instalá.
+
+**Android TV / Google TV:** instalá **Downloader** desde Google Play, permitile instalar apps desconocidas
+(Configuración → Apps → Seguridad y restricciones → Fuentes desconocidas), escribí el enlace e instalá.
+La app aparece en el menú de apps del televisor con su banner.
+
+**Primer inicio en la app:** escribí la dirección del servidor (ej.: `192.168.1.10:3001` o `https://tu-dominio.com`;
+el panel la muestra en **Ajustes**) y el código de la cuenta.
+
+### Control remoto
+| Botón | Acción |
+|-------|--------|
+| Flechas | Moverse entre menús, títulos y botones |
+| OK / Enter | Abrir / elegir |
+| Atrás | Cerrar ficha o reproductor, volver a Inicio, salir de la app |
+| En el reproductor: ← → | Retroceder / adelantar 10 s |
+| ⏯ ⏪ ⏩ | Pausa/reproducir, retroceder/adelantar 30 s |
+
+### Compilar el APK en tu compu (opcional)
+Necesitás Android Studio (o el SDK de Android) y Java 21:
+```bash
+npm run build && npx cap sync android
+cd android && ./gradlew assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Firma para actualizar sin desinstalar
+Sin configurar nada, se compila una versión *debug*: cada compilación tiene otra firma y para actualizar hay que desinstalar la anterior.
+Para que las actualizaciones se instalen encima, creá una clave una sola vez:
+```bash
+keytool -genkeypair -v -keystore francoflix.keystore -alias francoflix -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 francoflix.keystore
+```
+y cargá en GitHub → Settings → Secrets and variables → Actions: `ANDROID_KEYSTORE_BASE64` (el texto base64),
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`francoflix`) y `ANDROID_KEY_PASSWORD`. Guardá el archivo `.keystore` en un lugar seguro y no lo subas al repositorio.
+
+Los íconos, el banner de TV y la pantalla de inicio se generan con `python3 scripts/android-assets.py`.
+
 ## Repositorios
 
 FrancoFlix usa un formato JSON propio, explicado en [docs/FORMATO-REPOSITORIO.md](docs/FORMATO-REPOSITORIO.md),

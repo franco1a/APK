@@ -17,20 +17,18 @@ jobs:
       run:
         working-directory: francoflix
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: francoflix/package-lock.json
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-
-      - uses: android-actions/setup-android@v3
 
       - name: Instalar dependencias y armar la web
         run: |
@@ -60,6 +58,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          # El SDK de Android ya viene instalado en los servidores de GitHub.
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           if [ "$BUILD_TYPE" = release ]; then
             ./gradlew --no-daemon assembleRelease
