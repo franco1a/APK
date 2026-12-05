@@ -30,7 +30,7 @@ export default function Hero({ items, onPlay, onInfo }) {
         <Meta item={item} />
         {item.description && <p className="hero__desc">{item.description}</p>}
         <div className="hero__actions">
-          <button className="btn btn--play" onClick={() => onPlay(item)}>▶ Reproducir</button>
+          <button className="btn btn--play" data-autofocus onClick={() => onPlay(item)}>▶ Reproducir</button>
           <button className="btn btn--info" onClick={() => onInfo(item)}>ⓘ Más información</button>
         </div>
       </div>

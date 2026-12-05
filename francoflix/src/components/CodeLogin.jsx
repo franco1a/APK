@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import Logo from './Logo'
 import { api, getServer, setServer } from '../api'
+import { isNative } from '../tv'
 
 export default function CodeLogin({ onLogin }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [showServer, setShowServer] = useState(false)
+  // En el APK la página vive dentro de la app: hace falta saber dónde está el servidor.
+  const needServer = isNative
+  const [showServer, setShowServer] = useState(needServer && !getServer())
   const [server, setServerInput] = useState(getServer())
 
   const format = (v) => {
@@ -19,7 +22,11 @@ export default function CodeLogin({ onLogin }) {
     setError('')
     setBusy(true)
     try {
-      setServer(server)
+      let url = server.trim()
+      if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url
+      if (needServer && !url) { setShowServer(true); throw new Error('Escribí la dirección del servidor.') }
+      setServer(url)
+      setServerInput(url)
       const r = await api('/api/login', { method: 'POST', body: { code } })
       onLogin(r)
     } catch (err) {
@@ -41,7 +48,7 @@ export default function CodeLogin({ onLogin }) {
           value={code}
           onChange={(e) => setCode(format(e.target.value))}
           placeholder="XXXX-XXXX"
-          autoFocus
+          autoFocus={!showServer}
           autoComplete="one-time-code"
           spellCheck="false"
           inputMode="text"
@@ -54,12 +61,19 @@ export default function CodeLogin({ onLogin }) {
           Configurar servidor
         </button>
         {showServer && (
-          <input
-            className="login__server"
-            value={server}
-            onChange={(e) => setServerInput(e.target.value)}
-            placeholder="https://mi-servidor.com (vacío = este mismo)"
-          />
+          <label className="login__serverbox">
+            <span>Dirección del servidor</span>
+            <input
+              className="login__server"
+              value={server}
+              onChange={(e) => setServerInput(e.target.value)}
+              placeholder={needServer ? 'ej.: 192.168.1.10:3001 o https://mi-servidor.com' : 'Vacío = este mismo servidor'}
+              autoFocus={needServer && !server}
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck="false"
+            />
+          </label>
         )}
       </form>
     </div>

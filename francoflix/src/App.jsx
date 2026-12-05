@@ -8,6 +8,7 @@ import DetailModal from './components/DetailModal'
 import Player from './components/Player'
 import Logo from './components/Logo'
 import { api } from './api'
+import { useBack, focusEl } from './tv'
 import './App.css'
 
 function useStoredState(key, initial) {
@@ -47,6 +48,19 @@ export default function App() {
 
   useEffect(() => { load() }, [load])
   useEffect(() => { window.scrollTo(0, 0) }, [view, query])
+
+  // Atrás: primero limpia la búsqueda, después vuelve a Inicio; desde Inicio sale de la app.
+  useBack(() => (query ? setQuery('') : setView('home')), !!session && !playing && !selected && (!!query || view !== 'home'))
+
+  // Con control remoto, el foco empieza en "Reproducir" de la portada.
+  useEffect(() => {
+    if (!catalog || playing || selected) return
+    const t = setTimeout(() => {
+      const a = document.activeElement
+      if (!a || a === document.body || !document.body.contains(a)) focusEl(document.querySelector('.hero [data-autofocus]') || document.querySelector('.card'))
+    }, 50)
+    return () => clearTimeout(t)
+  }, [catalog, view, playing, selected])
 
   const logout = async () => {
     try { await api('/api/logout', { method: 'POST', token }) } catch { /* ya no importa */ }

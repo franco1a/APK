@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Poster from './Poster'
 import { Meta } from './Hero'
 import { colorsFor } from '../api'
+import { useBack, focusEl } from '../tv'
 
 export default function DetailModal({ item, catalog, onClose, onPlay, inList, toggleList, onOpen }) {
   const seasons = [...new Set((item.episodes || []).map((e) => e.season))].sort((a, b) => a - b)
   const [season, setSeason] = useState(seasons[0] || 1)
 
+  const boxRef = useRef(null)
+  useBack(onClose)
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
+    const prev = document.activeElement
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [onClose])
+    focusEl(boxRef.current?.querySelector('[data-autofocus]'))
+    return () => { document.body.style.overflow = ''; prev?.focus?.({ preventScroll: true }) }
+  }, [])
 
   const similar = catalog
     .filter((t) => t.id !== item.id && t.genres.some((g) => item.genres.includes(g)))
@@ -23,7 +26,7 @@ export default function DetailModal({ item, catalog, onClose, onPlay, inList, to
 
   return (
     <div className="modal" onClick={onClose}>
-      <div className="modal__box" onClick={(e) => e.stopPropagation()}>
+      <div className="modal__box" ref={boxRef} data-focus-layer role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.stopPropagation()}>
         <button className="modal__close" onClick={onClose} aria-label="Cerrar">✕</button>
         <div className="modal__media" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
           {bg && <img src={bg} alt="" />}
@@ -31,7 +34,7 @@ export default function DetailModal({ item, catalog, onClose, onPlay, inList, to
           <div className="modal__head">
             <h2>{item.title}</h2>
             <div className="hero__actions">
-              <button className="btn btn--play" onClick={() => onPlay(item, item.episodes?.length ? episodes[0] : null)}>▶ Reproducir</button>
+              <button className="btn btn--play" data-autofocus onClick={() => onPlay(item, item.episodes?.length ? episodes[0] : null)}>▶ Reproducir</button>
               <button className="btn btn--round" onClick={() => toggleList(item.id)} title={inList ? 'Quitar de Mi lista' : 'Agregar a Mi lista'}>
                 {inList ? '✓' : '+'}
               </button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
+import { useBack } from '../tv'
 
 const links = [
   ['home', 'Inicio'],
@@ -15,6 +16,7 @@ export default function Navbar({ view, setView, query, setQuery, account, onLogo
   const inputRef = useRef(null)
 
   useEffect(() => { if (searchOpen) inputRef.current?.focus() }, [searchOpen])
+  useBack(() => setMenu(false), menu)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -56,9 +58,10 @@ export default function Navbar({ view, setView, query, setQuery, account, onLogo
             <span className="avatar">{account.name[0]?.toUpperCase()}</span>
           </button>
           {menu && (
-            <div className="nav__menu" onMouseLeave={() => setMenu(false)}>
+            <div className="nav__menu" data-focus-layer onMouseLeave={() => setMenu(false)}>
               <p>{account.name}</p>
-              <button onClick={onLogout}>Cerrar sesión</button>
+              <button data-autofocus ref={(el) => el?.focus()} onClick={onLogout}>Cerrar sesión</button>
+              <button onClick={() => setMenu(false)}>Volver</button>
             </div>
           )}
         </div>
