@@ -44,3 +44,22 @@ Igual que una película, pero en lugar de `video` lleva `episodes`:
 Ver un ejemplo completo en [`repo-ejemplo.json`](repo-ejemplo.json).
 
 > Agregá solamente contenido que tengas derecho a distribuir (tus propios videos, contenido con licencia o de dominio público).
+
+## Listas M3U / M3U8
+
+También se aceptan listas M3U (por URL, pegadas o subiendo el archivo en el panel):
+
+```
+#EXTM3U
+#PLAYLIST:Nombre de la lista
+#EXTINF:-1 tvg-logo="https://…/poster.jpg" group-title="Familia",Vacaciones (2023)
+https://mi-servidor.com/videos/vacaciones.mp4
+#EXTINF:-1 group-title="Cursos",Mi Curso S01E01 Introducción
+https://mi-servidor.com/videos/curso-1.mp4
+```
+
+- Título: el texto después de la coma (o `tvg-name`). Un año entre paréntesis al final se toma como año.
+- Póster: `tvg-logo`. Categoría (fila en la app): `group-title` o `#EXTGRP`.
+- Series: los títulos con `S01E02`, `1x02` o `T1 E2` se agrupan en una serie con temporadas y episodios.
+
+Ejemplo: [`lista-ejemplo.m3u`](lista-ejemplo.m3u).

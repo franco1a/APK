@@ -95,6 +95,9 @@ Los íconos, el banner de TV y la pantalla de inicio se generan con `python3 scr
 
 ## Repositorios
 
+Se pueden agregar en formato **JSON de FrancoFlix** o como **listas M3U/M3U8** (por URL, pegando el contenido o subiendo el archivo).
+Prueba de conexión del servidor: `api/index.php?r=/ping`.
+
 FrancoFlix usa un formato JSON propio, explicado en [docs/FORMATO-REPOSITORIO.md](docs/FORMATO-REPOSITORIO.md),
 con un ejemplo en [docs/repo-ejemplo.json](docs/repo-ejemplo.json). No es compatible con extensiones ni plugins de otras apps:
 si se agrega un repositorio de extensiones de CloudStream (`pluginLists`, `.cs3`), el panel muestra un aviso.

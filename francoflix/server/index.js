@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import fs from 'node:fs'
 import { db, save } from './db.js'
-import { parseRepo, fetchRepo } from './repo.js'
+import { parseRepo, parseText, fetchRepo } from './repo.js'
 
 const PORT = Number(process.env.PORT || 3001)
 const DIST = path.join(import.meta.dirname, '..', 'dist')
@@ -103,9 +103,12 @@ const publicAccount = (a) => ({
   devices: db().sessions.filter((s) => s.accountId === a.id && s.expiresAt > Date.now()).length,
 })
 const publicRepo = (r) => ({
-  id: r.id, name: r.name, description: r.description, url: r.url, source: r.source, enabled: r.enabled,
+  id: r.id, name: r.name, description: r.description, url: r.url, source: r.source, format: r.format || 'json', enabled: r.enabled,
   count: r.items.length, errors: r.errors, createdAt: r.createdAt, updatedAt: r.updatedAt,
 })
+
+// Prueba de conexión
+app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'FrancoFlix', node: process.version, administrador_creado: !!db().admin, mensaje: 'El servidor de FrancoFlix funciona.' }))
 
 // ---------- administrador ----------
 app.get('/api/admin/status', (req, res) => {
@@ -204,15 +207,16 @@ app.get('/api/admin/repos/:id/items', requireAdmin, (req, res) => {
 app.post('/api/admin/repos', requireAdmin, async (req, res) => {
   try {
     const { url, json } = req.body || {}
+    const customName = String(req.body?.name || '').trim().slice(0, 80)
     let parsed, source
     if (url) { parsed = await fetchRepo(String(url).trim()); source = 'url' }
     else if (json) {
-      let obj
-      try { obj = typeof json === 'string' ? JSON.parse(json) : json } catch { throw new Error('El texto pegado no es un JSON válido.') }
-      parsed = parseRepo(obj); source = 'manual'
-    } else throw new Error('Pegá la URL del repositorio o su contenido JSON.')
+      parsed = typeof json === 'string' ? parseText(json, customName || 'Lista M3U') : { ...parseRepo(json), format: 'json' }
+      source = 'manual'
+    } else throw new Error('Pegá la URL, el contenido JSON o la lista M3U.')
+    if (customName) parsed.name = customName
     if (parsed.items.length === 0) throw new Error('El repositorio no tiene ningún título válido. ' + parsed.errors.slice(0, 3).join(' '))
-    const repo = { id: id(), url: url ? String(url).trim() : '', source, enabled: true, createdAt: Date.now(), updatedAt: Date.now(), ...parsed }
+    const repo = { id: id(), url: url ? String(url).trim() : '', source, enabled: true, createdAt: Date.now(), updatedAt: Date.now(), customName: !!customName, ...parsed }
     db().repos.push(repo)
     save()
     res.json(publicRepo(repo))
@@ -226,7 +230,8 @@ app.post('/api/admin/repos/:id/refresh', requireAdmin, async (req, res) => {
   if (!r) return res.status(404).json({ error: 'Repositorio no encontrado.' })
   if (!r.url) return res.status(400).json({ error: 'Este repositorio se cargó a mano; no tiene URL para actualizar.' })
   try {
-    Object.assign(r, await fetchRepo(r.url), { updatedAt: Date.now() })
+    const keepName = r.customName ? { name: r.name } : {}
+    Object.assign(r, await fetchRepo(r.url), keepName, { updatedAt: Date.now() })
     save()
     res.json(publicRepo(r))
   } catch (e) {

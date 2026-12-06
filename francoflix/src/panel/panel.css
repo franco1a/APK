@@ -72,3 +72,9 @@
   .pn-side__foot { flex-direction: row; margin: 0 0 0 auto; }
   .pn-table { display: block; overflow-x: auto; }
 }
+.pn-file { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pn-file input { display: none; }
+.pn-file span { padding: 10px 16px; border-radius: 8px; border: 1px dashed #55555f; background: #121217; cursor: pointer; font-size: 14px; }
+.pn-file span:hover { border-color: var(--red); }
+.pn-file small { color: #6fe08b; }
+.pn code { background: #0f0f13; padding: 1px 5px; border-radius: 4px; font-size: 12px; }

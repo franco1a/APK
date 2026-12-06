@@ -158,7 +158,7 @@ function public_account(array $a): array {
         'expiresAt' => $a['expiresAt'] ?? null, 'lastLogin' => $a['lastLogin'] ?? null, 'devices' => $devices];
 }
 function public_repo(array $r): array {
-    return ['id' => $r['id'], 'name' => $r['name'], 'description' => $r['description'], 'url' => $r['url'], 'source' => $r['source'],
+    return ['id' => $r['id'], 'name' => $r['name'], 'description' => $r['description'], 'url' => $r['url'], 'source' => $r['source'], 'format' => $r['format'] ?? 'json',
         'enabled' => $r['enabled'], 'count' => count($r['items']), 'errors' => $r['errors'], 'createdAt' => $r['createdAt'], 'updatedAt' => $r['updatedAt']];
 }
 
@@ -225,13 +225,90 @@ function parse_repo($json): array {
     return ['name' => str_field($json['name'] ?? null, 80) ?: 'Repositorio sin nombre', 'description' => str_field($json['description'] ?? null, 300),
         'items' => $items, 'errors' => array_slice($errors, 0, 50)];
 }
+// ---------------- listas M3U / M3U8 ----------------
+function is_m3u(string $text): bool { return (bool) preg_match('/^\xEF?\xBB?\xBF?\s*#EXTM3U/i', $text); }
+function m3u_to_repo(string $text, string $fallbackName): array {
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+    $lines = preg_split('/\r?\n/', $text);
+    $name = $fallbackName; $pending = null; $group = ''; $entries = [];
+    foreach ($lines as $raw) {
+        $line = trim($raw);
+        if ($line === '') continue;
+        if (stripos($line, '#PLAYLIST:') === 0) { $name = trim(substr($line, 10)) ?: $name; continue; }
+        if (stripos($line, '#EXTGRP:') === 0) { $group = trim(substr($line, 8)); continue; }
+        if (stripos($line, '#EXTINF:') === 0) {
+            $attrs = [];
+            if (preg_match_all('/([\w-]+)="([^"]*)"/', $line, $mm, PREG_SET_ORDER)) foreach ($mm as $a) $attrs[strtolower($a[1])] = $a[2];
+            $rest = preg_replace('/([\w-]+)="[^"]*"/', '', substr($line, 8));
+            $comma = strpos($rest, ',');
+            $title = $comma !== false ? trim(substr($rest, $comma + 1)) : '';
+            if ($title === '') $title = $attrs['tvg-name'] ?? '';
+            $pending = ['title' => $title, 'logo' => $attrs['tvg-logo'] ?? '', 'group' => $attrs['group-title'] ?? $group];
+            continue;
+        }
+        if ($line[0] === '#') continue;
+        if (preg_match('#^https?://#i', $line)) {
+            $e = $pending ?: ['title' => '', 'logo' => '', 'group' => $group];
+            if ($e['title'] === '') {
+                $file = rawurldecode(basename(explode('?', $line)[0]));
+                $e['title'] = preg_replace('/\.[a-z0-9]{2,4}$/i', '', $file) ?: 'Video';
+            }
+            $e['video'] = $line;
+            $entries[] = $e;
+        }
+        $pending = null;
+    }
+    $patterns = [
+        '/^(.*?)[\s._\-:|]*\b[Ss](\d{1,2})[\s._-]*[Ee](\d{1,3})\b/u',
+        '/^(.*?)[\s._\-:|]*\b(\d{1,2})x(\d{1,3})\b/u',
+        '/^(.*?)[\s._\-:|]*\bT(\d{1,2})[\s._-]*E(\d{1,3})\b/iu',
+    ];
+    $items = []; $series = [];
+    foreach ($entries as $e) {
+        $m = null;
+        foreach ($patterns as $re) {
+            if (preg_match($re, $e['title'], $mm, PREG_OFFSET_CAPTURE) && trim($mm[1][0]) !== '') { $m = $mm; break; }
+        }
+        if ($m) {
+            $show = trim(preg_replace('/[\s._\-:|]+$/u', '', $m[1][0]));
+            $key = mb_strtolower($show);
+            if (!isset($series[$key])) {
+                $series[$key] = count($items);
+                $items[] = ['title' => $show, 'poster' => $e['logo'], 'genres' => $e['group'] !== '' ? [$e['group']] : [], 'episodes' => []];
+            }
+            $k = $series[$key];
+            if ($items[$k]['poster'] === '' && $e['logo'] !== '') $items[$k]['poster'] = $e['logo'];
+            $after = substr($e['title'], $m[0][1] + strlen($m[0][0]));
+            $epTitle = trim(preg_replace('/^[\s._\-:|]+/u', '', $after));
+            $ep = (int) $m[3][0];
+            $items[$k]['episodes'][] = ['season' => (int) $m[2][0], 'episode' => $ep, 'title' => $epTitle !== '' ? $epTitle : "Episodio $ep", 'video' => $e['video']];
+        } else {
+            $title = $e['title']; $year = null;
+            if (preg_match('/^(.*?)\s*[(\[](\d{4})[)\]]\s*$/u', $title, $ym)) { $title = trim($ym[1]); $year = (int) $ym[2]; }
+            $items[] = ['title' => $title, 'year' => $year, 'poster' => $e['logo'], 'genres' => $e['group'] !== '' ? [$e['group']] : [], 'video' => $e['video']];
+        }
+    }
+    return ['name' => $name, 'description' => 'Lista M3U (' . count($entries) . ' enlaces)', 'items' => $items];
+}
+function parse_text(string $text, string $fallbackName): array {
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+    if (is_m3u($text)) return array_merge(parse_repo(m3u_to_repo($text, $fallbackName)), ['format' => 'm3u']);
+    $json = json_decode($text, true);
+    if ($json === null) {
+        fail(400, preg_match('/^\s*</', $text)
+            ? 'Esa URL devuelve una página web, no una lista. Usá el enlace directo al archivo .json o .m3u (en GitHub, el botón "Raw").'
+            : 'El contenido no es un JSON válido ni una lista M3U (debe empezar con #EXTM3U).');
+    }
+    return array_merge(parse_repo($json), ['format' => 'json']);
+}
+
 function fetch_repo(string $url): array {
     if (!is_url($url)) fail(400, 'La URL debe empezar con http:// o https://');
     $text = null; $status = 0;
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5,
-            CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_HTTPHEADER => ['Accept: application/json, audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*'], CURLOPT_ENCODING => '',
             CURLOPT_USERAGENT => 'FrancoFlix/1.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
         $text = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -253,15 +330,9 @@ function fetch_repo(string $url): array {
         fail(400, 'Este hosting no permite descargar URLs (falta cURL). Usá la opción "Pegar JSON".');
     }
     if ($status >= 400) fail(400, "No se pudo descargar: el servidor respondió $status" . ($status === 404 ? ' (no existe el archivo en esa URL)' : '') . '.');
-    if (strlen($text) > 10000000) fail(400, 'El archivo es demasiado grande (máx. 10 MB).');
-    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text); // quita BOM
-    $json = json_decode($text, true);
-    if ($json === null) {
-        fail(400, preg_match('/^\s*</', $text)
-            ? 'Esa URL devuelve una página web, no un archivo JSON. Usá el enlace directo al archivo .json (en GitHub, el botón "Raw").'
-            : 'El archivo no es un JSON válido.');
-    }
-    return parse_repo($json);
+    if (strlen($text) > 20000000) fail(400, 'El archivo es demasiado grande (máx. 20 MB).');
+    $file = preg_replace('/\.[a-z0-9]{2,5}$/i', '', rawurldecode(basename(explode('?', $url)[0])));
+    return parse_text($text, $file !== '' ? $file : 'Lista M3U');
 }
 
 // ---------------- rutas ----------------
@@ -275,6 +346,14 @@ if ($m === 'POST' && in_array($override, ['PATCH', 'DELETE', 'PUT'], true)) $m =
 $parts = explode('/', trim($r, '/'));
 
 db_open();
+
+// ----- prueba de conexión: abrí api/index.php?r=/ping en el navegador -----
+if ($r === '/ping') {
+    $w = is_writable(DATA_DIR);
+    send(200, ['ok' => true, 'app' => 'FrancoFlix', 'php' => PHP_VERSION, 'curl' => function_exists('curl_init'),
+        'datos_escribibles' => $w, 'administrador_creado' => (bool) $DB['admin'],
+        'mensaje' => $w ? 'El servidor de FrancoFlix funciona.' : 'Falta permiso de escritura en api/data.']);
+}
 
 // ----- administrador -----
 if ($r === '/admin/status' && $m === 'GET') {
@@ -361,14 +440,16 @@ if ($parts[0] === 'admin' && ($parts[1] ?? '') === 'repos') {
     if (!$id && $m === 'POST') {
         $b = body();
         $url = trim((string) ($b['url'] ?? ''));
+        $customName = mb_substr(trim((string) ($b['name'] ?? '')), 0, 80);
         if ($url !== '') { $parsed = fetch_repo($url); $source = 'url'; }
         elseif (!empty($b['json'])) {
-            $obj = is_string($b['json']) ? json_decode(preg_replace('/^\xEF\xBB\xBF/', '', trim($b['json'])), true) : $b['json'];
-            if ($obj === null) fail(400, 'El texto pegado no es un JSON válido.');
-            $parsed = parse_repo($obj); $source = 'manual';
-        } else fail(400, 'Pegá la URL del repositorio o su contenido JSON.');
+            $parsed = is_string($b['json']) ? parse_text(trim($b['json']), $customName !== '' ? $customName : 'Lista M3U')
+                : array_merge(parse_repo($b['json']), ['format' => 'json']);
+            $source = 'manual';
+        } else fail(400, 'Pegá la URL, el contenido JSON o la lista M3U.');
+        if ($customName !== '') $parsed['name'] = $customName;
         if (!$parsed['items']) fail(400, 'El repositorio no tiene ningún título válido. ' . implode(' ', array_slice($parsed['errors'], 0, 3)));
-        $repo = array_merge(['id' => rid(), 'url' => $url, 'source' => $source, 'enabled' => true, 'createdAt' => now_ms(), 'updatedAt' => now_ms()], $parsed);
+        $repo = array_merge(['id' => rid(), 'url' => $url, 'source' => $source, 'enabled' => true, 'createdAt' => now_ms(), 'updatedAt' => now_ms(), 'customName' => $customName !== ''], $parsed);
         $DB['repos'][] = $repo;
         db_save();
         send(200, public_repo($repo));
@@ -377,7 +458,8 @@ if ($parts[0] === 'admin' && ($parts[1] ?? '') === 'repos') {
     if ($id && $sub === 'refresh' && $m === 'POST') {
         $repo = &find_by_id('repos', $id);
         if (!$repo['url']) fail(400, 'Este repositorio se cargó a mano; no tiene URL para actualizar.');
-        $repo = array_merge($repo, fetch_repo($repo['url']), ['updatedAt' => now_ms()]);
+        $keep = !empty($repo['customName']) ? ['name' => $repo['name']] : [];
+        $repo = array_merge($repo, fetch_repo($repo['url']), $keep, ['updatedAt' => now_ms()]);
         db_save();
         send(200, public_repo($repo));
     }

@@ -109,6 +109,8 @@ function Repos({ token, onAuthError }) {
   const [mode, setMode] = useState('url')
   const [url, setUrl] = useState('')
   const [json, setJson] = useState('')
+  const [name, setName] = useState('')
+  const [fileName, setFileName] = useState('')
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -121,14 +123,28 @@ function Repos({ token, onAuthError }) {
   const add = (e) => {
     e.preventDefault()
     run('add', async () => {
-      const r = await api('/api/admin/repos', { method: 'POST', token, body: mode === 'url' ? { url } : { json } })
-      setUrl(''); setJson('')
+      const r = await api('/api/admin/repos', { method: 'POST', token, body: { ...(mode === 'url' ? { url } : { json }), name } })
+      setUrl(''); setJson(''); setName(''); setFileName('')
       setMsg({ ok: true, text: `Se agregó "${r.name}" con ${r.count} título(s). Ya aparece en la app.` + (r.errors.length ? ` Se omitieron ${r.errors.length} con errores.` : '') })
     })
   }
 
   const openPreview = async (r) => {
     try { setPreview({ repo: r, items: await api(`/api/admin/repos/${r.id}/items`, { token }) }) } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const loadFile = (e) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (f.size > 20_000_000) { setMsg({ ok: false, text: 'El archivo es demasiado grande (máx. 20 MB).' }); return }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setJson(String(reader.result || ''))
+      setFileName(f.name)
+      if (!name) setName(f.name.replace(/\.[a-z0-9]{2,5}$/i, ''))
+    }
+    reader.readAsText(f)
+    e.target.value = ''
   }
 
   return (
@@ -142,14 +158,25 @@ function Repos({ token, onAuthError }) {
         <h2>Agregar repositorio</h2>
         <div className="pn-tabs">
           <button type="button" className={mode === 'url' ? 'on' : ''} onClick={() => setMode('url')}>Desde una URL</button>
-          <button type="button" className={mode === 'json' ? 'on' : ''} onClick={() => setMode('json')}>Pegar JSON</button>
+          <button type="button" className={mode === 'json' ? 'on' : ''} onClick={() => setMode('json')}>Pegar o subir archivo</button>
         </div>
         {mode === 'url' ? (
-          <input placeholder="https://ejemplo.com/mi-repositorio.json" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <input placeholder="https://ejemplo.com/mi-lista.m3u  o  https://ejemplo.com/mi-repositorio.json" value={url} onChange={(e) => setUrl(e.target.value)} />
         ) : (
-          <textarea rows={8} placeholder='{ "name": "Mi repositorio", "items": [ ... ] }' value={json} onChange={(e) => setJson(e.target.value)} />
+          <>
+            <label className="pn-file">
+              <input type="file" accept=".m3u,.m3u8,.json,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl,application/json,text/plain" onChange={loadFile} />
+              <span>📂 Elegir archivo .m3u / .m3u8 / .json</span>
+              {fileName && <small>{fileName} cargado</small>}
+            </label>
+            <textarea rows={8} placeholder={'#EXTM3U\n#EXTINF:-1 tvg-logo="https://.../poster.jpg" group-title="Familia",Mi video\nhttps://.../mi-video.mp4\n\n…o un JSON de FrancoFlix: { "name": "...", "items": [ ... ] }'} value={json} onChange={(e) => { setJson(e.target.value); setFileName('') }} />
+          </>
         )}
-        <p className="pn-muted pn-small">Formato: un JSON propio de FrancoFlix con "name" e "items". Ver docs/FORMATO-REPOSITORIO.md.</p>
+        <input placeholder="Nombre para mostrar en la app (opcional)" value={name} onChange={(e) => setName(e.target.value)} />
+        <p className="pn-muted pn-small">
+          Acepta listas <b>M3U / M3U8</b> (con <code>#EXTINF</code>, <code>tvg-logo</code> y <code>group-title</code>) y el formato JSON de FrancoFlix.
+          Los episodios con <code>S01E02</code>, <code>1x02</code> o <code>T1 E2</code> en el título se agrupan como serie.
+        </p>
         <button className="pn-btn pn-btn--primary" disabled={busy === 'add' || (mode === 'url' ? !url : !json)}>
           {busy === 'add' ? 'Cargando…' : 'Agregar'}
         </button>
@@ -170,7 +197,7 @@ function Repos({ token, onAuthError }) {
                 <tr key={r.id} className={r.enabled ? '' : 'off'}>
                   <td><b>{r.name}</b>{r.description && <small>{r.description}</small>}{r.errors.length > 0 && <small className="pn-warn">{r.errors.length} título(s) omitidos por errores</small>}</td>
                   <td>{r.count}</td>
-                  <td>{r.source === 'url' ? <span className="pn-url" title={r.url}>URL</span> : 'Manual'}</td>
+                  <td>{r.format === 'm3u' ? 'M3U · ' : 'JSON · '}{r.source === 'url' ? <span className="pn-url" title={r.url}>URL</span> : 'Manual'}</td>
                   <td>{fmtDate(r.updatedAt)}</td>
                   <td>
                     <button className={`pn-switch ${r.enabled ? 'on' : ''}`} onClick={() => run('t' + r.id, () => api(`/api/admin/repos/${r.id}`, { method: 'PATCH', token, body: { enabled: !r.enabled } }))}>
