@@ -1,12 +1,20 @@
 // Cliente de la API de FrancoFlix.
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { followRedirects } from './redirect'
 
 // Servidor de FrancoFlix para la app instalada (APK). Va incluido y oculto: el usuario no lo ve.
 // Para cambiarlo, compilá con la variable VITE_FF_SERVER (ver README).
 export const APP_SERVER = (import.meta.env.VITE_FF_SERVER || 'http://francotv.lat/francoflix').replace(/\/+$/, '')
 
+// Si el servidor redirige (por ejemplo http → https o a www.), la app recuerda la dirección final.
+const RESOLVED_KEY = 'ff-server-resolved'
+const resolved = () => {
+  const v = localStorage.getItem(RESOLVED_KEY)
+  return v && v.startsWith('http') ? v : ''
+}
+
 // En la web (abierta desde el mismo dominio) se usa ese mismo sitio; en el APK, el servidor incluido.
-export const getServer = () => (Capacitor.isNativePlatform() ? APP_SERVER : '')
+export const getServer = () => (Capacitor.isNativePlatform() ? resolved() || APP_SERVER : '')
 
 // Las rutas se piden como "api/index.php?r=/ruta": funciona igual con el servidor Node y con la versión PHP
 // (Apache, Nginx, aaPanel, cPanel), incluso dentro de una subcarpeta y sin reglas de reescritura.
@@ -33,14 +41,31 @@ export async function api(path, { token, method = 'GET', body } = {}) {
   let status, data
   let useFetch = !Capacitor.isNativePlatform()
   if (!useFetch) {
-    // En el APK la conexión la hace Android (sin bloqueos CORS y siguiendo redirecciones http→https).
+    // En el APK la conexión la hace Android (sin bloqueos CORS). Las redirecciones se siguen a mano.
+    const nativeCall = async (startUrl) => {
+      const { response, base } = await followRedirects(
+        (u) => CapacitorHttp.request({ url: u, method: sendMethod, headers, data: payload, connectTimeout: 15000, readTimeout: 30000, disableRedirects: true }),
+        startUrl,
+      )
+      if (base) localStorage.setItem(RESOLVED_KEY, base)
+      return response
+    }
     try {
-      const r = await CapacitorHttp.request({ url, method: sendMethod, headers, data: payload, connectTimeout: 15000, readTimeout: 30000 })
+      let r
+      try {
+        r = await nativeCall(url)
+      } catch (e) {
+        // Si la dirección recordada dejó de andar, se vuelve a probar con la original.
+        if (resolved() && !/not implemented|unimplemented/i.test(e?.message || '')) {
+          localStorage.removeItem(RESOLVED_KEY)
+          r = await nativeCall(apiUrl(path))
+        } else throw e
+      }
       status = r.status
       data = typeof r.data === 'string' ? safeJson(r.data) : r.data
     } catch (e) {
       if (/not implemented|unimplemented/i.test(e?.message || '')) useFetch = true // equipo sin el plugin: se usa fetch
-      else throw Object.assign(new Error(`No se pudo conectar con el servidor (${where}). ${netReason(e?.message)}`), { status: 0 })
+      else throw Object.assign(new Error(`No se pudo conectar con el servidor (${getServer() || where}). ${netReason(e?.message)}`), { status: 0 })
     }
   }
   if (useFetch) {
@@ -54,7 +79,10 @@ export async function api(path, { token, method = 'GET', body } = {}) {
     data = safeJson(await res.text())
   }
   if (data === null) {
-    throw Object.assign(new Error(`El servidor respondió algo inesperado (código ${status}). Revisá que la carpeta francoflix esté subida en ${where}.`), { status })
+    const hint = status >= 300 && status < 400
+      ? 'El servidor redirige a otra dirección que no es FrancoFlix.'
+      : status === 404 ? 'No se encontró la API: revisá que la carpeta francoflix esté subida en ese lugar.' : 'Revisá la prueba de conexión (api/index.php?r=/ping).'
+    throw Object.assign(new Error(`El servidor respondió algo inesperado (código ${status}) en ${getServer() || where}. ${hint}`), { status })
   }
   if (status < 200 || status >= 300) throw Object.assign(new Error(data.error || `Error ${status}`), { status })
   return data
