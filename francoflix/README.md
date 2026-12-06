@@ -60,8 +60,10 @@ Instalá la app **Downloader** desde la tienda de Amazon, escribí el enlace de 
 (Configuración → Apps → Seguridad y restricciones → Fuentes desconocidas), escribí el enlace e instalá.
 La app aparece en el menú de apps del televisor con su banner.
 
-**Primer inicio en la app:** escribí la dirección del servidor (ej.: `192.168.1.10:3001` o `https://tu-dominio.com`;
-el panel la muestra en **Ajustes**) y el código de la cuenta.
+**Primer inicio en la app:** solo se ingresa el código de la cuenta. La dirección del servidor va incluida y oculta
+(`http://francotv.lat/francoflix`). Para cambiarla, en GitHub → Settings → Secrets and variables → Actions → **Variables**
+creá `FF_SERVER` con la nueva dirección (ej.: `https://otro-dominio.com/francoflix`) y volvé a compilar.
+En una compilación local: `VITE_FF_SERVER=https://... npm run build`.
 
 ### Control remoto
 | Botón | Acción |
@@ -94,7 +96,8 @@ Los íconos, el banner de TV y la pantalla de inicio se generan con `python3 scr
 ## Repositorios
 
 FrancoFlix usa un formato JSON propio, explicado en [docs/FORMATO-REPOSITORIO.md](docs/FORMATO-REPOSITORIO.md),
-con un ejemplo en [docs/repo-ejemplo.json](docs/repo-ejemplo.json). No es compatible con extensiones ni plugins de otras apps.
+con un ejemplo en [docs/repo-ejemplo.json](docs/repo-ejemplo.json). No es compatible con extensiones ni plugins de otras apps:
+si se agrega un repositorio de extensiones de CloudStream (`pluginLists`, `.cs3`), el panel muestra un aviso.
 
 Agregá solamente contenido que tengas derecho a distribuir.
 

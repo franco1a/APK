@@ -1,11 +1,12 @@
 // Cliente de la API de FrancoFlix.
-// En la web se usa el mismo servidor; en la app instalada se puede configurar la dirección.
-export const getServer = () => localStorage.getItem('ff-server') || ''
-export const setServer = (url) => {
-  const clean = url.trim().replace(/\/+$/, '')
-  if (clean) localStorage.setItem('ff-server', clean)
-  else localStorage.removeItem('ff-server')
-}
+import { Capacitor } from '@capacitor/core'
+
+// Servidor de FrancoFlix para la app instalada (APK). Va incluido y oculto: el usuario no lo ve.
+// Para cambiarlo, compilá con la variable VITE_FF_SERVER (ver README).
+export const APP_SERVER = (import.meta.env.VITE_FF_SERVER || 'http://francotv.lat/francoflix').replace(/\/+$/, '')
+
+// En la web (abierta desde el mismo dominio) se usa ese mismo sitio; en el APK, el servidor incluido.
+export const getServer = () => (Capacitor.isNativePlatform() ? APP_SERVER : '')
 
 // Las rutas se piden como "api/index.php?r=/ruta": funciona igual con el servidor Node y con la versión PHP
 // (Apache, Nginx, aaPanel, cPanel), incluso dentro de una subcarpeta y sin reglas de reescritura.

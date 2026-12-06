@@ -31,6 +31,9 @@ jobs:
           java-version: 21
 
       - name: Instalar dependencias y armar la web
+        env:
+          # Servidor incluido (oculto) en la app. Se cambia con la variable FF_SERVER del repositorio.
+          VITE_FF_SERVER: ${{ vars.FF_SERVER || 'http://francotv.lat/francoflix' }}
         run: |
           npm ci
           npm run build
@@ -70,6 +73,8 @@ jobs:
           fi
 
       - name: Armar zip para hosting (PHP)
+        env:
+          VITE_FF_SERVER: ${{ vars.FF_SERVER || 'http://francotv.lat/francoflix' }}
         run: |
           ./scripts/build-hosting-zip.sh
           cp FrancoFlix-hosting.zip "$GITHUB_WORKSPACE/"

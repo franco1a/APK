@@ -46,9 +46,19 @@ function normItem(raw, idx, errors) {
   }
 }
 
+const CS_MSG = 'Esta URL es un repositorio de extensiones de CloudStream (archivos .cs3). FrancoFlix no ejecuta extensiones: usa su propio formato, un JSON con "name" y la lista "items" de títulos con el enlace a cada video. Mirá el ejemplo en repo-ejemplo.json.'
+
+// Repositorio de extensiones de CloudStream (repo.json con "pluginLists" o lista de plugins .cs3).
+export function isCloudStreamRepo(json) {
+  if (!json || typeof json !== 'object') return false
+  if (!Array.isArray(json) && (Array.isArray(json.pluginLists) || 'manifestVersion' in json)) return true
+  return Array.isArray(json) && json.some((p) => p && typeof p.url === 'string' && /\.cs3(\?|$)/i.test(p.url))
+}
+
 export function parseRepo(json) {
   const errors = []
-  if (!json || typeof json !== 'object') throw new Error('El repositorio debe ser un objeto JSON.')
+  if (isCloudStreamRepo(json)) throw new Error(CS_MSG)
+  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('El repositorio debe ser un objeto JSON con "name" e "items".')
   const list = Array.isArray(json.items) ? json.items : Array.isArray(json.titles) ? json.titles : null
   if (!list) throw new Error('Falta la lista "items" con los títulos.')
   const seen = new Set()
@@ -74,14 +84,17 @@ export async function fetchRepo(url) {
   const t = setTimeout(() => ctrl.abort(), 15000)
   try {
     const r = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } })
-    if (!r.ok) throw new Error(`El servidor respondió ${r.status}.`)
+    if (!r.ok) throw new Error(`No se pudo descargar: el servidor respondió ${r.status}${r.status === 404 ? ' (no existe el archivo en esa URL)' : ''}.`)
     const text = await r.text()
     if (text.length > 10_000_000) throw new Error('El archivo es demasiado grande (máx. 10 MB).')
     let json
-    try { json = JSON.parse(text) } catch { throw new Error('El archivo no es un JSON válido.') }
+    try { json = JSON.parse(text) } catch {
+      throw new Error(/^\s*</.test(text) ? 'Esa URL devuelve una página web, no un archivo JSON. Usá el enlace directo al archivo .json (en GitHub, el botón "Raw").' : 'El archivo no es un JSON válido.')
+    }
     return parseRepo(json)
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('Se agotó el tiempo al descargar el repositorio.')
+    if (e instanceof TypeError) throw new Error('No se pudo conectar con esa URL. Revisá que esté bien escrita y que el sitio esté en línea.')
     throw e
   } finally {
     clearTimeout(t)

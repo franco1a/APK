@@ -322,12 +322,6 @@ function Settings({ token }) {
   return (
     <>
       <header className="pn-head"><h1>Ajustes</h1></header>
-      <div className="pn-card pn-narrow">
-        <h2>Dirección para la app</h2>
-        <p className="pn-muted">En la app instalada (Android, Android TV, Google TV, Fire TV), tocá "Configurar servidor" y escribí:</p>
-        <code className="pn-code" style={{ alignSelf: 'flex-start' }}>{location.origin}</code>
-        <p className="pn-muted pn-small">Si dice "localhost", reemplazalo por la IP de esta computadora en tu red (ej.: 192.168.1.10) o por tu dominio.</p>
-      </div>
       <form className="pn-card pn-narrow" onSubmit={submit}>
         <h2>Cambiar contraseña del administrador</h2>
         <input type="password" placeholder="Contraseña actual" value={current} onChange={(e) => setCurrent(e.target.value)} />

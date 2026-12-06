@@ -129,6 +129,6 @@ export function installRemoteControl() {
   })
   window.addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'))
 
-  if (isNative) NativeApp.addListener('backButton', () => goBack())
+  if (isNative) Promise.resolve(NativeApp.addListener('backButton', () => goBack())).catch(() => {})
 }
 

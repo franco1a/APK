@@ -26,9 +26,9 @@ APP INSTALADA (Android, Android TV, Google TV, Fire TV)
 -------------------------------------------------------
   Descargá el APK:
     https://github.com/franco1a/APK/releases/download/francoflix-latest/FrancoFlix.apk
-  En la pantalla de ingreso, en "Dirección del servidor" escribí:
-    https://TU-DOMINIO/francoflix
-  (el panel muestra la dirección exacta en "Ajustes").
+  La app ya trae incluida la dirección del servidor (http://francotv.lat/francoflix):
+  solo pide el código. Si algún día cambiás de dominio, hay que volver a compilar
+  el APK con la nueva dirección (ver README en GitHub).
 
 DATOS Y COPIA DE SEGURIDAD
 --------------------------
@@ -42,6 +42,9 @@ DATOS Y COPIA DE SEGURIDAD
 
 FORMATO DEL REPOSITORIO
 -----------------------
+  FrancoFlix usa su propio formato. Los repositorios de extensiones de CloudStream
+  (repo.json con "pluginLists" o archivos .cs3) no son compatibles: el panel lo avisa.
+
   {
     "name": "Mi repositorio",
     "items": [
@@ -74,6 +77,7 @@ VPS CON AAPANEL (Nginx)
 
      (si la pusiste en la raíz, usá:  location ^~ /api/data/ { return 404; } )
      Guardá. Igual el archivo de datos ya devuelve 404 aunque no pongas esta regla.
-  5) SSL (opcional pero recomendado): Website > tu sitio > SSL > Let's Encrypt.
+  5) SSL: si activás Let's Encrypt, NO actives "Force HTTPS" hasta compilar el APK
+     con la dirección https:// (la app instalada usa http://francotv.lat/francoflix).
   6) Firewall: si entrás por IP y no abre, en aaPanel > Security abrí el puerto 80
      (y 443 si usás SSL), y también en el firewall de tu proveedor del VPS.

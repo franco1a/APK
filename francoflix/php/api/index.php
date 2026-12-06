@@ -171,8 +171,17 @@ function slugify(string $s): string {
     return trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
 }
 function pos_int($v, int $def): int { return (is_int($v) && $v > 0) ? $v : $def; }
+const CS_MSG = 'Esta URL es un repositorio de extensiones de CloudStream (archivos .cs3). FrancoFlix no ejecuta extensiones: usa su propio formato, un JSON con "name" y la lista "items" de títulos con el enlace a cada video. Mirá el ejemplo en repo-ejemplo.json.';
+function is_cloudstream_repo($json): bool {
+    if (!is_array($json)) return false;
+    $isList = array_keys($json) === range(0, count($json) - 1);
+    if (!$isList && (isset($json['pluginLists']) || array_key_exists('manifestVersion', $json))) return true;
+    if ($isList) foreach ($json as $p) if (is_array($p) && is_string($p['url'] ?? null) && preg_match('/\.cs3(\?|$)/i', $p['url'])) return true;
+    return false;
+}
 function parse_repo($json): array {
-    if (!is_array($json)) fail(400, 'El repositorio debe ser un objeto JSON.');
+    if (is_cloudstream_repo($json)) fail(400, CS_MSG);
+    if (!is_array($json) || ($json && array_keys($json) === range(0, count($json) - 1))) fail(400, 'El repositorio debe ser un objeto JSON con "name" e "items".');
     $list = (isset($json['items']) && is_array($json['items'])) ? $json['items'] : ((isset($json['titles']) && is_array($json['titles'])) ? $json['titles'] : null);
     if ($list === null) fail(400, 'Falta la lista "items" con los títulos.');
     $errors = []; $items = []; $seen = [];
@@ -226,9 +235,14 @@ function fetch_repo(string $url): array {
             CURLOPT_USERAGENT => 'FrancoFlix/1.0', CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
         $text = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $errno = curl_errno($ch);
         $err = curl_error($ch);
         curl_close($ch);
-        if ($text === false) fail(400, 'No se pudo descargar el repositorio: ' . $err);
+        if ($text === false) {
+            $why = [6 => 'no se encontró ese dominio', 7 => 'el sitio no responde', 28 => 'se agotó el tiempo de espera',
+                35 => 'falló la conexión segura (SSL)', 60 => 'el certificado SSL del sitio no es válido'][$errno] ?? $err;
+            fail(400, 'No se pudo descargar el repositorio: ' . $why . '.');
+        }
     } elseif (ini_get('allow_url_fopen')) {
         $ctx = stream_context_create(['http' => ['timeout' => 15, 'header' => "Accept: application/json\r\nUser-Agent: FrancoFlix/1.0\r\n", 'ignore_errors' => true]]);
         $text = @file_get_contents($url, false, $ctx);
@@ -238,10 +252,15 @@ function fetch_repo(string $url): array {
     } else {
         fail(400, 'Este hosting no permite descargar URLs (falta cURL). Usá la opción "Pegar JSON".');
     }
-    if ($status >= 400) fail(400, "El servidor respondió $status.");
+    if ($status >= 400) fail(400, "No se pudo descargar: el servidor respondió $status" . ($status === 404 ? ' (no existe el archivo en esa URL)' : '') . '.');
     if (strlen($text) > 10000000) fail(400, 'El archivo es demasiado grande (máx. 10 MB).');
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text); // quita BOM
     $json = json_decode($text, true);
-    if ($json === null) fail(400, 'El archivo no es un JSON válido.');
+    if ($json === null) {
+        fail(400, preg_match('/^\s*</', $text)
+            ? 'Esa URL devuelve una página web, no un archivo JSON. Usá el enlace directo al archivo .json (en GitHub, el botón "Raw").'
+            : 'El archivo no es un JSON válido.');
+    }
     return parse_repo($json);
 }
 
@@ -344,7 +363,7 @@ if ($parts[0] === 'admin' && ($parts[1] ?? '') === 'repos') {
         $url = trim((string) ($b['url'] ?? ''));
         if ($url !== '') { $parsed = fetch_repo($url); $source = 'url'; }
         elseif (!empty($b['json'])) {
-            $obj = is_string($b['json']) ? json_decode($b['json'], true) : $b['json'];
+            $obj = is_string($b['json']) ? json_decode(preg_replace('/^\xEF\xBB\xBF/', '', trim($b['json'])), true) : $b['json'];
             if ($obj === null) fail(400, 'El texto pegado no es un JSON válido.');
             $parsed = parse_repo($obj); $source = 'manual';
         } else fail(400, 'Pegá la URL del repositorio o su contenido JSON.');
