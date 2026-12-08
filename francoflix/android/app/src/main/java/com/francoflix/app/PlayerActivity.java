@@ -260,6 +260,19 @@ public class PlayerActivity extends AppCompatActivity {
 
         titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 20 : 17);
         adaptBarButtons();
+
+        // Recorrido del foco con el control remoto: Reproducir → barra → botones de abajo (sin saltar a "Volver").
+        playBtn.setNextFocusDownId(R.id.ff_seek);
+        findViewById(R.id.ff_rew).setNextFocusDownId(R.id.ff_seek);
+        findViewById(R.id.ff_fwd).setNextFocusDownId(R.id.ff_seek);
+        seek.setNextFocusUpId(R.id.ff_play);
+        seek.setNextFocusDownId(R.id.ff_speed);
+        speedBtn.setNextFocusLeftId(R.id.ff_speed);
+        for (TextView b : new TextView[]{speedBtn, lockBtn, episodesBtn, audioBtn, nextBtn}) {
+            b.setNextFocusUpId(R.id.ff_seek);
+            b.setNextFocusDownId(b.getId());
+        }
+        nextBtn.setNextFocusRightId(R.id.ff_next);
     }
 
     // En pantallas angostas (celulares) los botones de abajo usan textos más cortos para que entren todos.
@@ -341,6 +354,7 @@ public class PlayerActivity extends AppCompatActivity {
         boolean multi = items.size() > 1;
         episodesBtn.setVisibility(multi ? View.VISIBLE : View.GONE);
         nextBtn.setVisibility(index + 1 < items.size() ? View.VISIBLE : View.GONE);
+        audioBtn.setNextFocusRightId(index + 1 < items.size() ? R.id.ff_next : R.id.ff_audio);
         player.setMediaItem(buildMediaItem(it), Math.max(0, startMs));
         player.setPlaybackParameters(new PlaybackParameters(SPEEDS[speedIdx]));
         player.prepare();
