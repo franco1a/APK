@@ -123,7 +123,20 @@ function db_migrate(): void {
     global $DB;
     $changed = false;
     foreach ($DB['repos'] as &$rp) {
-        if (array_key_exists('items', $rp)) { repo_store($rp, is_array($rp['items']) ? $rp['items'] : []); $changed = true; }
+        if (!array_key_exists('items', $rp)) continue;
+        $items = is_array($rp['items']) ? $rp['items'] : [];
+        // Listas M3U importadas con una versión anterior: sacar los canales en vivo.
+        if (($rp['format'] ?? '') === 'm3u') {
+            $before = count($items);
+            $items = array_values(array_filter($items, function ($it) {
+                if (($it['type'] ?? '') !== 'movie') return true;
+                $e = ['video' => (string) ($it['video'] ?? ''), 'group' => (string) ($it['genres'][0] ?? ''), 'live' => false];
+                return m3u_kind($e, false, !empty($it['year'])) !== 'live';
+            }));
+            $rp['skippedLive'] = ($rp['skippedLive'] ?? 0) + $before - count($items);
+        }
+        repo_store($rp, $items);
+        $changed = true;
     }
     unset($rp);
     if ($changed) { db_save(); catalog_rebuild(); }
