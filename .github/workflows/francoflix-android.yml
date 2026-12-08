@@ -102,3 +102,35 @@ jobs:
           files: |
             FrancoFlix.apk
             FrancoFlix-hosting.zip
+
+  # Prueba el reproductor nativo en un emulador (no bloquea la publicación si falla).
+  player-test:
+    needs: apk
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: FrancoFlix
+          path: francoflix
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador y prueba
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: francoflix
+          script: bash scripts/ci-player-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prueba-reproductor
+          path: francoflix/ci-shots

@@ -1,17 +1,24 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { colorsFor } from '../api'
 
-// Usa la imagen del repositorio; si no hay (o falla), genera un póster con degradado.
-export default function Poster({ item, large = false }) {
+// Póster vertical (como en las apps de streaming). Si no hay imagen, uno generado con el título.
+function Poster({ item, wide = false, progress }) {
   const [failed, setFailed] = useState(false)
-  const img = large ? item.poster || item.backdrop : item.backdrop || item.poster
+  const img = wide ? item.backdrop || item.poster : item.poster || item.backdrop
   const [a, b] = colorsFor(item.title)
   const showImg = img && !failed
   return (
-    <div className={`poster ${large ? 'poster--large' : ''}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
-      {showImg && <img src={img} alt="" loading="lazy" onError={() => setFailed(true)} />}
-      <div className="poster__shine" />
-      {(!showImg || !large) && <span className="poster__title">{item.title}</span>}
+    <div className={`poster ${wide ? 'poster--wide' : ''} ${showImg ? '' : 'poster--noimg'}`} style={showImg ? undefined : { background: `linear-gradient(160deg, ${a}, ${b})` }}>
+      {showImg && <img src={img} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
+      {!showImg && (
+        <>
+          <span className="poster__brand">F</span>
+          <span className="poster__title">{item.title}</span>
+        </>
+      )}
+      {item.type === 'series' && showImg && !wide && <span className="poster__tag">SERIE</span>}
+      {progress > 0 && <span className="poster__progress"><i style={{ width: `${Math.min(100, progress * 100)}%` }} /></span>}
     </div>
   )
 }
+export default memo(Poster)

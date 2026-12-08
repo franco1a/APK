@@ -49,6 +49,13 @@ LISTAS M3U / M3U8
     - Subiendo el archivo .m3u / .m3u8 desde tu compu o celular
   Se usan: el título (después de la coma), tvg-logo (póster) y group-title (categoría).
   Los títulos con S01E02, 1x02 o T1 E2 se agrupan como series con temporadas.
+  FrancoFlix es SOLO de películas y series: los canales en vivo de la lista
+  (enlaces .ts, rutas /live/, grupos de canales, deportes, noticias, etc.) se
+  descartan automáticamente y el panel muestra cuántos se descartaron.
+  Listas grandes (miles de títulos): agregalas "Desde una URL". Si al pegar o
+  subir el archivo da error, subí el límite en aaPanel > PHP > Configuración:
+  post_max_size y upload_max_filesize = 100M, max_execution_time = 600,
+  memory_limit = 1024M (y en Nginx client_max_body_size 100m).
   Ejemplo:
     #EXTM3U
     #EXTINF:-1 tvg-logo="https://.../poster.jpg" group-title="Familia",Vacaciones (2023)

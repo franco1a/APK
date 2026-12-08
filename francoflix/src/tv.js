@@ -81,7 +81,7 @@ export function focusEl(el) {
   el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   // Que la fila entera quede a la vista (título incluido).
   const row = el.closest('.row')
-  if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  if (row) row.scrollIntoView({ block: el.closest('.modal') ? 'nearest' : 'center', behavior: 'smooth' })
   else if (el.closest('.hero')) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 

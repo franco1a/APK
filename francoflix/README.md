@@ -95,7 +95,9 @@ Los íconos, el banner de TV y la pantalla de inicio se generan con `python3 scr
 
 ## Repositorios
 
-Se pueden agregar en formato **JSON de FrancoFlix** o como **listas M3U/M3U8** (por URL, pegando el contenido o subiendo el archivo).
+Se pueden agregar en formato **JSON de FrancoFlix** o como **listas M3U/M3U8** (por URL, pegando el contenido o subiendo el archivo). La app es solo de **películas y series**: los canales en vivo de una lista M3U se descartan automáticamente.
+
+**Reproductor**: en el APK se usa un reproductor nativo (ExoPlayer/Media3) que reproduce MP4, MKV, WebM, AVI, HLS (m3u8) y DASH, con controles estilo streaming: volver, −10 s / pausa / +10 s, barra con tiempo restante, Velocidad, Bloquear, Episodios, Audio y subtítulos y Siguiente episodio (con cuenta regresiva). En el navegador se usa un reproductor web con los mismos controles (el navegador no reproduce MKV ni audio AC3).
 Prueba de conexión del servidor: `api/index.php?r=/ping`.
 
 FrancoFlix usa un formato JSON propio, explicado en [docs/FORMATO-REPOSITORIO.md](docs/FORMATO-REPOSITORIO.md),
