@@ -12,7 +12,7 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 tapText() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  b=$(grep -o "text=\"$1\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$OUT/ui.xml" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' ')
+  b=$(grep -o "resource-id=\"com.francoflix.app:id/$1\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$OUT/ui.xml" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' ')
   set -- $b
   [ -n "$1" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
@@ -35,7 +35,8 @@ ffmpeg -loglevel error -y -f lavfi -i testsrc=size=854x480:rate=24 -f lavfi -i s
   -metadata:s:a:0 language=spa -metadata:s:a:0 title="Español" -metadata:s:a:1 language=eng -metadata:s:a:1 title="Inglés" \
   -metadata:s:s:0 language=eng media/pelicula.mkv
 ls -la media
-(cd media && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)
+python3 -m http.server 8000 -d media >/dev/null 2>&1 &
+SERVER=$!
 sleep 2
 MP4='http://10.0.2.2:8000/pelicula.mp4'
 MKV='http://10.0.2.2:8000/pelicula.mkv'
@@ -49,9 +50,9 @@ sleep 6; shot 01-mp4-controles
 sleep 12; shot 02-mp4-reproduciendo-a
 sleep 3; shot 03-mp4-reproduciendo-b
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1; shot 04-mp4-pausa
-tapText 'Velocidad (1x)'; sleep 1; shot 05-panel-velocidad
+tapText ff_speed; sleep 1; shot 05-panel-velocidad
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText 'Audio y subtítulos'; sleep 1; shot 06-panel-audio
+tapText ff_audio; sleep 1; shot 06-panel-audio
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -60,16 +61,16 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 open "[{\"url\":\"$MKV\",\"title\":\"Película MKV\",\"subtitle\":\"2 audios y subtítulos\",\"subtitles\":[{\"url\":\"$SRT\",\"label\":\"Español\",\"lang\":\"es\"}]}]" ''
 sleep 12; shot 10-mkv-a; sleep 3; shot 11-mkv-b
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
-tapText 'Audio y subtítulos'; sleep 1; shot 12-mkv-pistas
+tapText ff_audio; sleep 1; shot 12-mkv-pistas
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 2) Serie (HLS) con episodios
 open "[{\"url\":\"$HLS\",\"title\":\"El comienzo\",\"episodeLabel\":\"T1:E1\",\"season\":1,\"episode\":1},{\"url\":\"$MP4\",\"title\":\"La aventura\",\"episodeLabel\":\"T1:E2\",\"season\":1,\"episode\":2}]" 'Serie de prueba'
 sleep 15; adb shell input keyevent KEYCODE_DPAD_UP; sleep 1; shot 07-hls-serie
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
-tapText 'Episodios'; sleep 1; shot 08-panel-episodios
+tapText ff_episodes; sleep 1; shot 08-panel-episodios
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText 'Bloquear'; sleep 1; shot 09-bloqueado
+tapText ff_lock; sleep 1; shot 09-bloqueado
 
 adb logcat -d > "$OUT/logcat.txt"
 grep -iE -A 12 "ExoPlaybackException|FATAL EXCEPTION" "$OUT/logcat.txt" | head -80 > "$OUT/errores.txt"
@@ -81,4 +82,5 @@ set +x
 for f in "$OUT"/*.png; do
   echo "==IMG $(basename "$f")"; base64 -w0 "$f"; echo; echo "==END"
 done
+kill $SERVER 2>/dev/null
 exit 0
