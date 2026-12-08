@@ -11,7 +11,7 @@
       "genres": ["Fantasía", "Animación"],
       "description": "Una joven guerrera busca al pequeño dragón que una vez rescató.",
       "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/400px-Sintel_poster.jpg",
-      "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+      "video": "https://download.blender.org/durian/movies/Sintel.2010.720p.mkv",
       "featured": true
     },
     {
@@ -22,7 +22,7 @@
       "duration": "10 min",
       "genres": ["Comedia", "Animación"],
       "description": "Un conejo gigante y bonachón se cansa de tres roedores traviesos.",
-      "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+      "video": "https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4"
     },
     {
       "id": "cortos-abiertos",
@@ -31,8 +31,8 @@
       "genres": ["Animación", "Ciencia ficción"],
       "description": "Ejemplo de serie: cada episodio es un corto abierto.",
       "episodes": [
-        { "season": 1, "episode": 1, "title": "Elephants Dream", "duration": "11 min", "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" },
-        { "season": 1, "episode": 2, "title": "Tears of Steel", "duration": "12 min", "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
+        { "season": 1, "episode": 1, "title": "Elephants Dream", "duration": "11 min", "video": "https://download.blender.org/ED/ED_1024.avi" },
+        { "season": 1, "episode": 2, "title": "Tears of Steel", "duration": "12 min", "video": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov" }
       ]
     }
   ]

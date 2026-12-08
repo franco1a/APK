@@ -22,7 +22,12 @@ open() {
   adb shell sh /data/local/tmp/cmd.sh
 }
 
-MP4='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+MP4='https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4'
+MKV='https://download.blender.org/durian/movies/Sintel.2010.720p.mkv'
+for u in "$MP4" "$MKV" 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' 'https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov' 'https://download.blender.org/ED/ED_1024.avi'; do
+  echo "URL $(curl -s -o /dev/null -r 0-100 -w '%{http_code}' -L "$u") $u"
+done
+adb shell wm size 960x540; adb shell wm density 160
 HLS='https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
 
 # 1) Película MP4
@@ -38,6 +43,11 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
+# 1b) Película MKV
+open "[{\"url\":\"$MKV\",\"title\":\"Sintel\",\"subtitle\":\"MKV\"}]" ''
+sleep 18; shot 10-mkv-a; sleep 3; shot 11-mkv-b
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
+
 # 2) Serie (HLS) con episodios
 open "[{\"url\":\"$HLS\",\"title\":\"El comienzo\",\"episodeLabel\":\"T1:E1\",\"season\":1,\"episode\":1},{\"url\":\"$MP4\",\"title\":\"La aventura\",\"episodeLabel\":\"T1:E2\",\"season\":1,\"episode\":2}]" 'Serie de prueba'
 sleep 15; adb shell input keyevent KEYCODE_DPAD_UP; sleep 1; shot 07-hls-serie
@@ -47,12 +57,12 @@ tapText 'Bloquear'; sleep 1; shot 09-bloqueado
 
 adb logcat -d > "$OUT/logcat.txt"
 grep -iE -A 12 "ExoPlaybackException|FATAL EXCEPTION" "$OUT/logcat.txt" | head -80 > "$OUT/errores.txt"
+cmp -s "$OUT/10-mkv-a.png" "$OUT/11-mkv-b.png" && echo "ATENCIÓN: MKV no avanza" | tee -a "$OUT/errores.txt" || echo "OK: MKV avanza" | tee -a "$OUT/errores.txt"
 cmp -s "$OUT/02-mp4-reproduciendo-a.png" "$OUT/03-mp4-reproduciendo-b.png" && echo "ATENCIÓN: la imagen no cambió (¿no reproduce?)" | tee -a "$OUT/errores.txt" || echo "OK: el video avanza" | tee -a "$OUT/errores.txt"
 cat "$OUT/errores.txt"
 # Capturas reducidas dentro del registro (para revisarlas sin descargar el artefacto).
 set +x
 for f in "$OUT"/*.png; do
-  convert "$f" -resize 640x640 -quality 70 /tmp/s.jpg 2>/dev/null || continue
-  echo "==IMG $(basename "$f")"; base64 -w0 /tmp/s.jpg; echo; echo "==END"
+  echo "==IMG $(basename "$f")"; base64 -w0 "$f"; echo; echo "==END"
 done
 exit 0

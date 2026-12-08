@@ -1,10 +1,10 @@
 #EXTM3U
 #PLAYLIST:Lista de ejemplo (películas abiertas)
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/400px-Sintel_poster.jpg" group-title="Animación",Sintel (2010)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4
+https://download.blender.org/durian/movies/Sintel.2010.720p.mkv
 #EXTINF:-1 group-title="Animación",Big Buck Bunny (2008)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
+https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4
 #EXTINF:-1 group-title="Cortos abiertos",Cortos Abiertos S01E01 Elephants Dream
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4
+https://download.blender.org/ED/ED_1024.avi
 #EXTINF:-1 group-title="Cortos abiertos",Cortos Abiertos S01E02 Tears of Steel
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4
+https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov
