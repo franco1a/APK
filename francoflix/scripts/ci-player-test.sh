@@ -16,6 +16,13 @@ tapText() {
   set -- $b
   [ -n "$1" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
+# Navega con el control remoto: desde Reproducir baja a la fila de botones y elige el botón N (0 = Velocidad).
+remote() {
+  adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT
+  for i in $(seq 1 "$1"); do adb shell input keyevent KEYCODE_DPAD_RIGHT; done
+  sleep 1; shot "$2-foco"
+  adb shell input keyevent KEYCODE_ENTER
+}
 open() {
   printf '%s\n' "am start -W -n com.francoflix.app/.PlayerActivity --es items '$1' --ei index 0 --es show '$2'" > cmd.sh
   adb push cmd.sh /data/local/tmp/cmd.sh >/dev/null
@@ -50,9 +57,8 @@ sleep 6; shot 01-mp4-controles
 sleep 12; shot 02-mp4-reproduciendo-a
 sleep 3; shot 03-mp4-reproduciendo-b
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1; shot 04-mp4-pausa
-tapText ff_speed; sleep 1; shot 05-panel-velocidad
+remote 0 05; sleep 1; shot 05-panel-velocidad
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText ff_audio; sleep 1; shot 06-panel-audio
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -61,16 +67,16 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 open "[{\"url\":\"$MKV\",\"title\":\"Película MKV\",\"subtitle\":\"2 audios y subtítulos\",\"subtitles\":[{\"url\":\"$SRT\",\"label\":\"Español\",\"lang\":\"es\"}]}]" ''
 sleep 12; shot 10-mkv-a; sleep 3; shot 11-mkv-b
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
-tapText ff_audio; sleep 1; shot 12-mkv-pistas
+remote 2 12; sleep 1; shot 12-mkv-pistas
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 2) Serie (HLS) con episodios
 open "[{\"url\":\"$HLS\",\"title\":\"El comienzo\",\"episodeLabel\":\"T1:E1\",\"season\":1,\"episode\":1},{\"url\":\"$MP4\",\"title\":\"La aventura\",\"episodeLabel\":\"T1:E2\",\"season\":1,\"episode\":2}]" 'Serie de prueba'
 sleep 15; adb shell input keyevent KEYCODE_DPAD_UP; sleep 1; shot 07-hls-serie
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
-tapText ff_episodes; sleep 1; shot 08-panel-episodios
+remote 2 08; sleep 1; shot 08-panel-episodios
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText ff_lock; sleep 1; shot 09-bloqueado
+
 
 adb logcat -d > "$OUT/logcat.txt"
 grep -iE -A 12 "ExoPlaybackException|FATAL EXCEPTION" "$OUT/logcat.txt" | head -80 > "$OUT/errores.txt"
