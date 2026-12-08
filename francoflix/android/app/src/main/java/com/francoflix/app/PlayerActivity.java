@@ -259,6 +259,28 @@ public class PlayerActivity extends AppCompatActivity {
         controls.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
 
         titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTv ? 20 : 17);
+        adaptBarButtons();
+    }
+
+    // En pantallas angostas (celulares) los botones de abajo usan textos más cortos para que entren todos.
+    private void adaptBarButtons() {
+        float wDp = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density;
+        float hDp = getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density;
+        float w = Math.max(wDp, hDp); // el reproductor siempre está horizontal
+        if (w >= 1100) return;
+        boolean tiny = w < 700;
+        for (TextView b : new TextView[]{speedBtn, lockBtn, episodesBtn, audioBtn, nextBtn}) {
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, tiny ? 11 : 13);
+            b.setPadding(dp(8), 0, dp(8), 0);
+            b.setCompoundDrawablePadding(dp(5));
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) b.getLayoutParams();
+            lp.setMarginStart(dp(2));
+            lp.setMarginEnd(dp(2));
+            b.setLayoutParams(lp);
+        }
+        audioBtn.setText(tiny ? "Audio/Subt." : "Audio y subtítulos");
+        nextBtn.setText(tiny ? "Siguiente" : "Sig. episodio");
+        if (tiny) { speedBtn.setTag("short"); speedBtn.setText("1x"); }
     }
 
     private void initPlayer() {
@@ -583,7 +605,8 @@ public class PlayerActivity extends AppCompatActivity {
             TextView t = option(list, SPEED_LABELS[i], i == speedIdx, v -> {
                 speedIdx = k;
                 player.setPlaybackParameters(new PlaybackParameters(SPEEDS[k]));
-                speedBtn.setText(k == 2 ? "Velocidad (1x)" : "Velocidad (" + SPEED_LABELS[k] + ")");
+                String sp = k == 2 ? "1x" : SPEED_LABELS[k];
+                speedBtn.setText("short".equals(speedBtn.getTag()) ? sp : "Velocidad (" + sp + ")");
                 closePanel();
             });
             if (i == speedIdx) focus = t;

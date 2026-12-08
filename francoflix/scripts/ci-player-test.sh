@@ -22,11 +22,24 @@ open() {
   adb shell sh /data/local/tmp/cmd.sh
 }
 
-MP4='https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4'
-MKV='https://download.blender.org/durian/movies/Sintel.2010.720p.mkv'
-for u in "$MP4" "$MKV" 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' 'https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov' 'https://download.blender.org/ED/ED_1024.avi'; do
-  echo "URL $(curl -s -o /dev/null -r 0-100 -w '%{http_code}' -L "$u") $u"
-done
+# Videos de prueba generados acá (los sitios públicos bloquean a los servidores de GitHub).
+# El emulador ve la computadora en 10.0.2.2.
+command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+mkdir -p media
+printf '1\n00:00:01,000 --> 00:00:30,000\nSubtítulo de prueba en español\n' > media/es.srt
+printf '1\n00:00:01,000 --> 00:00:30,000\nTest subtitle in English\n' > media/en.srt
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=854x480:rate=24 -f lavfi -i sine=frequency=440 -t 90 \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -movflags +faststart media/pelicula.mp4
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=854x480:rate=24 -f lavfi -i sine=frequency=330 -f lavfi -i sine=frequency=660 -i media/en.srt -t 90 \
+  -map 0:v -map 1:a -map 2:a -map 3:s -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -c:s srt \
+  -metadata:s:a:0 language=spa -metadata:s:a:0 title="Español" -metadata:s:a:1 language=eng -metadata:s:a:1 title="Inglés" \
+  -metadata:s:s:0 language=eng media/pelicula.mkv
+ls -la media
+(cd media && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)
+sleep 2
+MP4='http://10.0.2.2:8000/pelicula.mp4'
+MKV='http://10.0.2.2:8000/pelicula.mkv'
+SRT='http://10.0.2.2:8000/es.srt'
 adb shell wm size 960x540; adb shell wm density 160
 HLS='https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
 
@@ -44,13 +57,16 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 1b) Película MKV
-open "[{\"url\":\"$MKV\",\"title\":\"Sintel\",\"subtitle\":\"MKV\"}]" ''
-sleep 18; shot 10-mkv-a; sleep 3; shot 11-mkv-b
+open "[{\"url\":\"$MKV\",\"title\":\"Película MKV\",\"subtitle\":\"2 audios y subtítulos\",\"subtitles\":[{\"url\":\"$SRT\",\"label\":\"Español\",\"lang\":\"es\"}]}]" ''
+sleep 12; shot 10-mkv-a; sleep 3; shot 11-mkv-b
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
+tapText 'Audio y subtítulos'; sleep 1; shot 12-mkv-pistas
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # 2) Serie (HLS) con episodios
 open "[{\"url\":\"$HLS\",\"title\":\"El comienzo\",\"episodeLabel\":\"T1:E1\",\"season\":1,\"episode\":1},{\"url\":\"$MP4\",\"title\":\"La aventura\",\"episodeLabel\":\"T1:E2\",\"season\":1,\"episode\":2}]" 'Serie de prueba'
 sleep 15; adb shell input keyevent KEYCODE_DPAD_UP; sleep 1; shot 07-hls-serie
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1
 tapText 'Episodios'; sleep 1; shot 08-panel-episodios
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tapText 'Bloquear'; sleep 1; shot 09-bloqueado
