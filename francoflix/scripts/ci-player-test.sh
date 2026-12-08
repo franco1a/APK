@@ -46,7 +46,13 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tapText 'Bloquear'; sleep 1; shot 09-bloqueado
 
 adb logcat -d > "$OUT/logcat.txt"
-grep -iE "PlaybackException|ExoPlayerImplInternal.*error|FATAL EXCEPTION" "$OUT/logcat.txt" | head -40 > "$OUT/errores.txt"
+grep -iE -A 12 "ExoPlaybackException|FATAL EXCEPTION" "$OUT/logcat.txt" | head -80 > "$OUT/errores.txt"
 cmp -s "$OUT/02-mp4-reproduciendo-a.png" "$OUT/03-mp4-reproduciendo-b.png" && echo "ATENCIÓN: la imagen no cambió (¿no reproduce?)" | tee -a "$OUT/errores.txt" || echo "OK: el video avanza" | tee -a "$OUT/errores.txt"
 cat "$OUT/errores.txt"
+# Capturas reducidas dentro del registro (para revisarlas sin descargar el artefacto).
+set +x
+for f in "$OUT"/*.png; do
+  convert "$f" -resize 640x640 -quality 70 /tmp/s.jpg 2>/dev/null || continue
+  echo "==IMG $(basename "$f")"; base64 -w0 /tmp/s.jpg; echo; echo "==END"
+done
 exit 0
