@@ -125,18 +125,21 @@ function Repos({ token, onAuthError }) {
     run('add', async () => {
       const r = await api('/api/admin/repos', { method: 'POST', token, body: { ...(mode === 'url' ? { url } : { json }), name } })
       setUrl(''); setJson(''); setName(''); setFileName('')
-      setMsg({ ok: true, text: `Se agregó "${r.name}" con ${r.count} título(s). Ya aparece en la app.` + (r.errors.length ? ` Se omitieron ${r.errors.length} con errores.` : '') })
+      setMsg({ ok: true, text: `Se agregó "${r.name}" con ${r.count} título(s). Ya aparece en la app.` + (r.skippedLive ? ` Se descartaron ${r.skippedLive} canales en vivo (la app es solo de películas y series).` : '') + (r.errors.length ? ` Se omitieron ${r.errors.length} con errores.` : '') })
     })
   }
 
   const openPreview = async (r) => {
-    try { setPreview({ repo: r, items: await api(`/api/admin/repos/${r.id}/items`, { token }) }) } catch (e) { setMsg({ ok: false, text: e.message }) }
+    try {
+      const d = await api(`/api/admin/repos/${r.id}/items`, { token })
+      setPreview({ repo: r, items: Array.isArray(d) ? d : d.items, total: Array.isArray(d) ? d.length : d.total })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
 
   const loadFile = (e) => {
     const f = e.target.files?.[0]
     if (!f) return
-    if (f.size > 20_000_000) { setMsg({ ok: false, text: 'El archivo es demasiado grande (máx. 20 MB).' }); return }
+    if (f.size > 100_000_000) { setMsg({ ok: false, text: 'El archivo es demasiado grande (máx. 100 MB). Subilo a tu servidor y agregalo con "Desde una URL".' }); return }
     const reader = new FileReader()
     reader.onload = () => {
       setJson(String(reader.result || ''))
@@ -220,13 +223,14 @@ function Repos({ token, onAuthError }) {
         <div className="pn-modal" onClick={() => setPreview(null)}>
           <div className="pn-card pn-modal__box" onClick={(e) => e.stopPropagation()}>
             <div className="pn-modal__head"><h2>{preview.repo.name}</h2><button onClick={() => setPreview(null)}>✕</button></div>
+            <p className="pn-small">{preview.total} título(s){preview.total > preview.items.length ? ` · se muestran los primeros ${preview.items.length}` : ''}{preview.repo.skippedLive ? ` · ${preview.repo.skippedLive} canales en vivo descartados` : ''}</p>
             <table className="pn-table">
               <thead><tr><th>Título</th><th>Tipo</th><th>Año</th><th>Géneros</th></tr></thead>
               <tbody>
                 {preview.items.map((it) => (
                   <tr key={it.id}>
                     <td>{it.title}</td>
-                    <td>{it.type === 'series' ? `Serie (${it.episodes.length} ep.)` : 'Película'}</td>
+                    <td>{it.type === 'series' ? `Serie (${it.episodeCount ?? it.episodes?.length ?? 0} ep.)` : 'Película'}</td>
                     <td>{it.year || '—'}</td>
                     <td>{it.genres.join(', ') || '—'}</td>
                   </tr>

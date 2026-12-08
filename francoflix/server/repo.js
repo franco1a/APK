@@ -3,6 +3,12 @@ const str = (v, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) :
 const isUrl = (v) => /^https?:\/\/\S+$/i.test(v)
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+const subs = (v) => (Array.isArray(v) ? v : []).slice(0, 12).map((x, i) => {
+  const o = typeof x === 'string' ? { url: x } : x || {}
+  const url = str(o.url || o.src)
+  return isUrl(url) ? { url, label: str(o.label, 40) || `Subtítulos ${i + 1}`, lang: str(o.lang, 10) } : null
+}).filter(Boolean)
+
 function normEpisode(e, i) {
   const video = str(e?.video)
   if (!isUrl(video)) return null
@@ -13,6 +19,7 @@ function normEpisode(e, i) {
     description: str(e.description),
     duration: str(e.duration, 40),
     video,
+    subtitles: subs(e.subtitles),
   }
 }
 
@@ -43,6 +50,7 @@ function normItem(raw, idx, errors) {
     video: isUrl(video) ? video : '',
     episodes,
     featured: raw.featured === true,
+    subtitles: subs(raw.subtitles),
   }
 }
 
@@ -63,7 +71,7 @@ export function parseRepo(json) {
   if (!list) throw new Error('Falta la lista "items" con los títulos.')
   const seen = new Set()
   const items = []
-  list.slice(0, 5000).forEach((raw, i) => {
+  list.slice(0, 60000).forEach((raw, i) => {
     const it = normItem(raw, i, errors)
     if (!it) return
     while (seen.has(it.id)) it.id += '-2'
@@ -81,19 +89,49 @@ export function parseRepo(json) {
 // ---------- Listas M3U / M3U8 ----------
 export const isM3U = (text) => /^\uFEFF?\s*#EXTM3U/i.test(text)
 
+// FrancoFlix es solo para películas y series: los canales en vivo de una lista M3U se descartan.
 const EP_RE = [
   /^(.*?)[\s._\-:|]*\b[Ss](\d{1,2})[\s._-]*[Ee](\d{1,3})\b/, // Serie S01E02
   /^(.*?)[\s._\-:|]*\b(\d{1,2})x(\d{1,3})\b/, // Serie 1x02
   /^(.*?)[\s._\-:|]*\bT(\d{1,2})[\s._-]*E(\d{1,3})\b/i, // Serie T1 E2
+  /^(.*?)[\s._\-:|]*\bTemporada\s*(\d{1,2})[\s._\-:|]*(?:Episodio|Cap[ií]tulo|Cap\.?)\s*(\d{1,3})\b/i,
 ]
+const VOD_EXT = /^(mp4|mkv|avi|mov|webm|m4v|wmv|flv|mpg|mpeg|3gp|divx|xvid)$/
+
+const cleanTitle = (t) => t
+  .replace(/^\s*(?:\|[^|]{1,8}\|\s*|\[[^\]]{1,8}\]\s*|[A-Z]{2,3}\s*[:|]\s+|[A-Z]{2,3}\s+-\s+)/, '')
+  .replace(/\s*\b(?:4K|UHD|FHD|HD|SD|1080p|720p|2160p|HEVC|H\.?265|x265|x264|MULTI|LAT|LATINO|CAST|SUB|VOSE|DUAL)\b\s*$/i, '')
+  .replace(/\s{2,}/g, ' ').trim()
+const cleanGroup = (g) => {
+  const c = g.replace(/^\s*(?:vod|pel[ií]culas?|movies?|films?|series?|tv\s*shows?|cine)\s*[|:\-–]+\s*/i, '')
+    .replace(/\s*[|:\-–]+\s*(?:vod|pel[ií]culas?|movies?|series?)\s*$/i, '').trim()
+  return c || g
+}
+function kindOf(e, episode, hasYear) {
+  let path = ''
+  try { path = decodeURIComponent(new URL(e.video).pathname).toLowerCase() } catch { path = '' }
+  if (/\/(movie|movies|vod|pelicula|peliculas|film|films)\//.test(path)) return 'movie'
+  if (/\/(series|serie|tvshows?)\//.test(path)) return 'series'
+  if (/\/(live|channel|channels|canal|canales|tv)\//.test(path)) return 'live'
+  const ext = (path.match(/\.([a-z0-9]{2,5})$/) || [])[1] || ''
+  if (ext && VOD_EXT.test(ext)) return episode ? 'series' : 'movie'
+  if (ext === 'ts' || e.live) return 'live'
+  if (/\b(canal|canales|channels?|live|en vivo|24\/7|tv en vivo|deportes|sports|noticias|news|radio)\b/i.test(e.group)) return 'live'
+  if (episode) return 'series'
+  if (hasYear || /pel[ií]cul|movie|film|vod|cine|estreno/i.test(e.group)) return 'movie'
+  return 'live'
+}
 
 // Convierte una lista M3U en el formato de FrancoFlix (películas sueltas y series agrupadas por episodios).
 export function m3uToRepo(text, fallbackName = 'Lista M3U') {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/)
   let name = fallbackName
   let pending = null
   let group = ''
-  const entries = []
+  let skipped = 0
+  const items = []
+  const series = new Map()
+  const seen = new Set()
   for (const raw of lines) {
     const line = raw.trim()
     if (!line) continue
@@ -105,52 +143,67 @@ export function m3uToRepo(text, fallbackName = 'Lista M3U') {
       const rest = line.slice(8).replace(/([\w-]+)="[^"]*"/g, '')
       const comma = rest.indexOf(',')
       const title = (comma >= 0 ? rest.slice(comma + 1) : '').trim() || attrs['tvg-name'] || ''
-      pending = { title, logo: attrs['tvg-logo'] || '', group: attrs['group-title'] || group }
+      const live = !!(attrs['tvg-chno'] || attrs.catchup || attrs['catchup-source'] || attrs.timeshift || (parseInt(rest, 10) === -1 && attrs['tvg-id']))
+      pending = { title, logo: attrs['tvg-logo'] || '', group: attrs['group-title'] || group, live }
       continue
     }
     if (line.startsWith('#')) continue
-    if (/^https?:\/\//i.test(line)) {
-      const e = pending || { title: '', logo: '', group }
-      if (!e.title) e.title = decodeURIComponent(line.split('?')[0].split('/').pop() || 'Video').replace(/\.[a-z0-9]{2,4}$/i, '')
-      entries.push({ ...e, video: line })
-    }
+    if (!/^https?:\/\//i.test(line)) { pending = null; continue }
+    const e = { ...(pending || { title: '', logo: '', group, live: false }), video: line }
     pending = null
-  }
-
-  const items = []
-  const series = new Map()
-  for (const e of entries) {
+    if (!e.title) e.title = decodeURIComponent(line.split('?')[0].split('/').pop() || 'Video').replace(/\.[a-z0-9]{2,4}$/i, '')
+    const title = cleanTitle(e.title) || e.title
     let m = null
-    for (const re of EP_RE) { m = e.title.match(re); if (m && m[1].trim()) break; m = null }
+    for (const re of EP_RE) { m = title.match(re); if (m && m[1].trim()) break; m = null }
+    let year = null
+    let clean = title
+    if (!m) {
+      const ym = title.match(/^(.*?)\s*(?:[([](\d{4})[)\]]|[-–]\s*(\d{4}))\s*$/)
+      const y = ym ? Number(ym[2] || ym[3]) : 0
+      if (ym && y >= 1900 && y <= 2100 && ym[1].trim()) { clean = ym[1].trim(); year = y }
+    }
+    const kind = kindOf(e, !!m, year !== null)
+    if (kind === 'live') { skipped++; continue }
+    if (seen.has(line)) continue
+    seen.add(line)
+    const genres = e.group ? [cleanGroup(e.group)] : []
     if (m) {
-      const showName = m[1].replace(/[\s._\-:|]+$/, '').trim()
+      let showName = m[1].replace(/[\s._\-:|]+$/, '').trim()
+      let syear = null
+      const sy = showName.match(/^(.*?)\s*[([](\d{4})[)\]]\s*$/)
+      if (sy) { showName = sy[1].trim(); syear = Number(sy[2]) }
       const key = showName.toLowerCase()
       if (!series.has(key)) {
-        const show = { title: showName, poster: e.logo, genres: e.group ? [e.group] : [], episodes: [] }
+        const show = { title: showName, type: 'series', year: syear, poster: e.logo, genres, episodes: [] }
         series.set(key, show)
         items.push(show)
       }
       const show = series.get(key)
       if (!show.poster && e.logo) show.poster = e.logo
-      const epTitle = e.title.slice(m.index + m[0].length).replace(/^[\s._\-:|]+/, '').trim()
-      show.episodes.push({ season: Number(m[2]), episode: Number(m[3]), title: epTitle || `Episodio ${Number(m[3])}`, video: e.video })
+      const epTitle = title.slice(m.index + m[0].length).replace(/^[\s._\-:|]+/, '').trim()
+      const ep = Math.max(1, Number(m[3]))
+      show.episodes.push({ season: Math.max(1, Number(m[2])), episode: ep, title: epTitle || `Episodio ${ep}`, video: line })
+    } else if (kind === 'series') {
+      items.push({ title: clean, type: 'series', year, poster: e.logo, genres, episodes: [{ season: 1, episode: 1, title: 'Episodio 1', video: line }] })
     } else {
-      const ym = e.title.match(/^(.*?)\s*[([](\d{4})[)\]]\s*$/)
-      items.push({
-        title: ym ? ym[1].trim() : e.title,
-        year: ym ? Number(ym[2]) : undefined,
-        poster: e.logo,
-        genres: e.group ? [e.group] : [],
-        video: e.video,
-      })
+      items.push({ title: clean, type: 'movie', year, poster: e.logo, genres, video: line })
     }
   }
-  return { name, description: `Lista M3U (${entries.length} enlaces)`, items }
+  for (const it of items) if (it.episodes) it.episodes.sort((a, b) => a.season - b.season || a.episode - b.episode)
+  return { name, description: `Lista M3U: ${items.length} títulos${skipped ? ` (${skipped} canales en vivo descartados)` : ''}`, items, skippedLive: skipped }
 }
 
 export function parseText(text, fallbackName) {
   text = text.replace(/^\uFEFF/, '')
-  if (isM3U(text)) return { ...parseRepo(m3uToRepo(text, fallbackName)), format: 'm3u' }
+  if (isM3U(text)) {
+    const m3u = m3uToRepo(text, fallbackName)
+    if (!m3u.items.length) {
+      throw new Error(m3u.skippedLive
+        ? `La lista solo tiene canales en vivo (${m3u.skippedLive}). FrancoFlix muestra únicamente películas y series, así que no se agregó nada.`
+        : 'La lista M3U no tiene enlaces a películas o series.')
+    }
+    return { ...parseRepo(m3u), format: 'm3u', skippedLive: m3u.skippedLive }
+  }
   let json
   try { json = JSON.parse(text) } catch {
     throw new Error(/^\s*</.test(text)
@@ -163,12 +216,12 @@ export function parseText(text, fallbackName) {
 export async function fetchRepo(url) {
   if (!isUrl(url)) throw new Error('La URL debe empezar con http:// o https://')
   const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), 15000)
+  const t = setTimeout(() => ctrl.abort(), 240000)
   try {
     const r = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json, audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*', 'user-agent': 'FrancoFlix/1.0' } })
     if (!r.ok) throw new Error(`No se pudo descargar: el servidor respondió ${r.status}${r.status === 404 ? ' (no existe el archivo en esa URL)' : ''}.`)
     const text = await r.text()
-    if (text.length > 20_000_000) throw new Error('El archivo es demasiado grande (máx. 20 MB).')
+    if (text.length > 150_000_000) throw new Error('El archivo es demasiado grande (máx. 150 MB).')
     const fileName = decodeURIComponent(url.split('?')[0].split('/').pop() || '').replace(/\.[a-z0-9]{2,5}$/i, '')
     return parseText(text, fileName || 'Lista M3U')
   } catch (e) {

@@ -35,6 +35,15 @@
 
         </activity>
 
+        <!-- Reproductor nativo (ExoPlayer) -->
+        <activity
+            android:name=".PlayerActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/FFPlayerTheme"
+            android:launchMode="singleTop"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

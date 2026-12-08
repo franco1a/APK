@@ -10,6 +10,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(FFPlayerPlugin.class);
         super.onCreate(savedInstanceState);
         WebView webView = getBridge().getWebView();
         // En TV el control remoto manda las flechas a la página: la WebView necesita tener el foco.

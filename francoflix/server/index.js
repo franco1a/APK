@@ -104,7 +104,7 @@ const publicAccount = (a) => ({
 })
 const publicRepo = (r) => ({
   id: r.id, name: r.name, description: r.description, url: r.url, source: r.source, format: r.format || 'json', enabled: r.enabled,
-  count: r.items.length, errors: r.errors, createdAt: r.createdAt, updatedAt: r.updatedAt,
+  count: r.items.length, skippedLive: r.skippedLive || 0, errors: r.errors, createdAt: r.createdAt, updatedAt: r.updatedAt,
 })
 
 // Prueba de conexión
@@ -201,7 +201,7 @@ app.get('/api/admin/repos', requireAdmin, (_req, res) => res.json(db().repos.map
 app.get('/api/admin/repos/:id/items', requireAdmin, (req, res) => {
   const r = db().repos.find((x) => x.id === req.params.id)
   if (!r) return res.status(404).json({ error: 'Repositorio no encontrado.' })
-  res.json(r.items)
+  res.json({ total: r.items.length, items: r.items.slice(0, 1000).map(({ episodes, ...it }) => (episodes?.length ? { ...it, episodeCount: episodes.length } : it)) })
 })
 
 app.post('/api/admin/repos', requireAdmin, async (req, res) => {
@@ -276,12 +276,24 @@ app.post('/api/logout', requireUser, (req, res) => {
   res.json({ ok: true })
 })
 
+function lightItem(it, r) {
+  const { episodes = [], video, subtitles, ...rest } = it
+  const out = { ...rest, id: `${r.id}:${it.id}`, repoId: r.id, repoName: r.name }
+  if (episodes.length) { out.seasons = new Set(episodes.map((e) => e.season)).size; out.episodeCount = episodes.length }
+  else { out.video = video; if (subtitles?.length) out.subtitles = subtitles }
+  return out
+}
+
 app.get('/api/catalog', requireUser, (_req, res) => {
   const repos = db().repos.filter((r) => r.enabled)
-  res.json({
-    repos: repos.map((r) => ({ id: r.id, name: r.name })),
-    items: repos.flatMap((r) => r.items.map((it) => ({ ...it, id: `${r.id}:${it.id}`, repoId: r.id, repoName: r.name }))),
-  })
+  res.json({ repos: repos.map((r) => ({ id: r.id, name: r.name })), items: repos.flatMap((r) => r.items.map((it) => lightItem(it, r))) })
+})
+
+app.get('/api/title/:repoId/:itemId', requireUser, (req, res) => {
+  const r = db().repos.find((x) => x.id === req.params.repoId && x.enabled)
+  const it = r?.items.find((x) => x.id === req.params.itemId)
+  if (!it) return res.status(404).json({ error: 'Este título ya no está disponible.' })
+  res.json({ ...lightItem(it, r), video: it.video, subtitles: it.subtitles || [], episodes: it.episodes || [] })
 })
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'No encontrado.' }))
