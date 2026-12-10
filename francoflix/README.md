@@ -22,7 +22,7 @@ npm run build     # arma la web en dist/
 npm start         # servidor en http://localhost:3001
 ```
 
-1. Abrí `http://localhost:3001/#/panel` y creá la contraseña del administrador (solo la primera vez).
+1. Abrí `http://localhost:3001/#/panel` ingresá la dirección del servidor, el usuario y la contraseña del administrador (la primera vez los creás). Si olvidás el acceso, creá un archivo vacío `reset.txt` en la carpeta de datos (`api/data` en PHP) y el panel te deja crear usuario y contraseña nuevos sin borrar cuentas ni repositorios.
 2. En **Cuentas y códigos**, creá una cuenta: te da un código tipo `ABCD-EFGH`.
 3. En **Repositorios**, agregá tu repositorio (URL de un JSON o pegando el contenido).
 4. Abrí `http://localhost:3001/`, ingresá el código y vas a ver el catálogo.

@@ -2,7 +2,7 @@ import express from 'express'
 import crypto from 'node:crypto'
 import path from 'node:path'
 import fs from 'node:fs'
-import { db, save } from './db.js'
+import { db, save, DATA_DIR } from './db.js'
 import { parseRepo, parseText, fetchRepo } from './repo.js'
 
 const PORT = Number(process.env.PORT || 3001)
@@ -111,30 +111,49 @@ const publicRepo = (r) => ({
 app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'FrancoFlix', node: process.version, administrador_creado: !!db().admin, mensaje: 'El servidor de FrancoFlix funciona.' }))
 
 // ---------- administrador ----------
+// Recuperar acceso: crear el archivo data/reset.txt junto a la base de datos.
+const resetFile = () => ['reset.txt', 'RESET.txt', 'reset', 'RESET'].map((f) => path.join(DATA_DIR, f)).find((f) => fs.existsSync(f))
+const adminUser = () => db().admin?.user || 'admin'
+const normUser = (u) => String(u || '').trim().toLowerCase()
+
 app.get('/api/admin/status', (req, res) => {
-  res.json({ needsSetup: !db().admin, loggedIn: !!findSession(db().adminSessions, req) })
+  res.json({ needsSetup: !db().admin || !!resetFile(), reset: !!db().admin && !!resetFile(), loggedIn: !!findSession(db().adminSessions, req), app: 'FrancoFlix' })
 })
 
 app.post('/api/admin/setup', rateLimit, (req, res) => {
-  if (db().admin) return res.status(409).json({ error: 'El administrador ya fue creado.' })
+  const reset = resetFile()
+  if (db().admin && !reset) return res.status(409).json({ error: 'El administrador ya fue creado. Ingresá con tu usuario y contraseña.' })
   const { password } = req.body || {}
-  if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres.' })
-  db().admin = hashPassword(password)
+  const user = String(req.body?.user || '').trim().slice(0, 40) || 'admin'
+  if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' })
+  db().admin = { ...hashPassword(password), user }
+  db().adminSessions = []
   const t = newSession(db().adminSessions)
   save()
-  res.json({ token: t })
+  if (reset) fs.rmSync(reset, { force: true })
+  res.json({ token: t, user })
 })
 
-app.post('/api/admin/login', rateLimit, (req, res) => {
-  const { password } = req.body || {}
-  if (!db().admin || typeof password !== 'string' || !checkPassword(password, db().admin)) {
-    return res.status(401).json({ error: 'Contraseña incorrecta.' })
+const loginFails = new Map()
+app.post('/api/admin/login', (req, res) => {
+  const now = Date.now()
+  const fails = (loginFails.get(req.ip) || []).filter((t) => now - t < 10 * 60_000)
+  if (fails.length >= 10) return res.status(429).json({ error: 'Demasiados intentos fallidos. Esperá 10 minutos y probá de nuevo.' })
+  const { password, user } = req.body || {}
+  const userOk = !normUser(user) || normUser(user) === normUser(adminUser())
+  if (!db().admin || typeof password !== 'string' || !userOk || !checkPassword(password, db().admin)) {
+    loginFails.set(req.ip, [...fails, now])
+    return res.status(401).json({ error: db().admin ? 'Usuario o contraseña incorrectos.' : 'Todavía no se creó el administrador.' })
   }
+  loginFails.delete(req.ip)
+  if (!db().admin.user) db().admin.user = String(user || '').trim() || 'admin'
   db().adminSessions = db().adminSessions.filter((s) => s.expiresAt > Date.now())
   const t = newSession(db().adminSessions)
   save()
-  res.json({ token: t })
+  res.json({ token: t, user: adminUser() })
 })
+
+app.get('/api/admin/me', requireAdmin, (_req, res) => res.json({ user: adminUser() }))
 
 app.post('/api/admin/logout', requireAdmin, (req, res) => {
   const h = hashToken(bearer(req))
@@ -146,8 +165,10 @@ app.post('/api/admin/logout', requireAdmin, (req, res) => {
 app.post('/api/admin/password', requireAdmin, (req, res) => {
   const { current, password } = req.body || {}
   if (!checkPassword(String(current || ''), db().admin)) return res.status(400).json({ error: 'La contraseña actual no es correcta.' })
-  if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'La contraseña nueva debe tener al menos 8 caracteres.' })
-  db().admin = hashPassword(password)
+  const user = String(req.body?.user || '').trim().slice(0, 40) || adminUser()
+  if (!password && req.body?.user) { db().admin.user = user; save(); return res.json({ ok: true, user }) }
+  if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'La contraseña nueva debe tener al menos 6 caracteres.' })
+  db().admin = { ...hashPassword(password), user }
   save()
   res.json({ ok: true })
 })

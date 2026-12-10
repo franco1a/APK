@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Logo from '../components/Logo'
-import { api } from '../api'
+import { api, getPanelServer, setPanelServer, defaultPanelServer, normalizeServer } from '../api'
 import './panel.css'
 
 const fmtDate = (t) => (t ? new Date(t).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
@@ -9,10 +9,12 @@ export default function Panel() {
   const [token, setToken] = useState(() => localStorage.getItem('ff-admin') || '')
   const [status, setStatus] = useState(null)
   const [tab, setTab] = useState('repos')
+  const [adminUser, setAdminUser] = useState(() => localStorage.getItem('ff-admin-user') || '')
 
-  const saveToken = (t) => {
+  const saveToken = (t, user) => {
     if (t) localStorage.setItem('ff-admin', t)
     else localStorage.removeItem('ff-admin')
+    if (user) { localStorage.setItem('ff-admin-user', user); setAdminUser(user) }
     setToken(t)
   }
 
@@ -21,9 +23,15 @@ export default function Panel() {
   }, [token])
 
   if (!status) return <div className="pn-center"><div className="spinner" /></div>
-  if (status.error) return <div className="pn-center"><p>{status.error}</p></div>
-  if (status.needsSetup || !status.loggedIn) {
-    return <AdminLogin setup={status.needsSetup} onDone={(t) => saveToken(t)} />
+  if (status.error || status.needsSetup || !status.loggedIn) {
+    return (
+      <AdminLogin
+        initialError={status.error}
+        setup={!status.error && status.needsSetup}
+        reset={status.reset}
+        onDone={(t, user) => { saveToken(t, user); setStatus(null) }}
+      />
+    )
   }
 
   const logout = async () => {
@@ -39,33 +47,54 @@ export default function Panel() {
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
         <div className="pn-side__foot">
-          <a href="#/">Abrir la app ↗</a>
+          <small className="pn-muted pn-server" title={getPanelServer() || defaultPanelServer()}>{adminUser ? adminUser + ' · ' : ''}{getPanelServer() || defaultPanelServer()}</small>
+          {!getPanelServer() && <a href="#/">Abrir la app ↗</a>}
           <button onClick={logout}>Cerrar sesión</button>
         </div>
       </aside>
       <main className="pn-main">
         {tab === 'repos' && <Repos token={token} onAuthError={() => saveToken('')} />}
         {tab === 'accounts' && <Accounts token={token} onAuthError={() => saveToken('')} />}
-        {tab === 'settings' && <Settings token={token} />}
+        {tab === 'settings' && <Settings token={token} user={adminUser} onUser={(u) => saveToken(token, u)} />}
       </main>
     </div>
   )
 }
 
-function AdminLogin({ setup, onDone }) {
+// Ingreso al panel: dirección del servidor, usuario y contraseña.
+function AdminLogin({ setup: initialSetup, reset, initialError, onDone }) {
+  const [server, setServer] = useState(() => getPanelServer() || defaultPanelServer())
+  const [user, setUser] = useState(() => localStorage.getItem('ff-admin-user') || 'admin')
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
-  const [error, setError] = useState('')
+  const [setup, setSetup] = useState(!!initialSetup)
+  const [error, setError] = useState(initialError || '')
+  const [info, setInfo] = useState(reset ? 'Recuperación activada: elegí un usuario y una contraseña nuevos. Tus cuentas y repositorios se conservan.' : '')
   const [busy, setBusy] = useState(false)
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    if (setup && password !== repeat) return setError('Las contraseñas no coinciden.')
+    setInfo('')
+    const url = normalizeServer(server)
+    if (!url) return setError('Escribí la dirección del servidor, por ejemplo http://francotv.lat/francoflix')
+    setServer(url)
+    setPanelServer(url)
     setBusy(true)
     try {
-      const r = await api(setup ? '/api/admin/setup' : '/api/admin/login', { method: 'POST', body: { password } })
-      onDone(r.token)
+      // Primero se comprueba que en esa dirección haya un servidor de FrancoFlix.
+      const st = await api('/api/admin/status')
+      if (st.needsSetup && !setup) {
+        setSetup(true)
+        setInfo(st.reset
+          ? 'Recuperación activada: elegí un usuario y una contraseña nuevos. Tus cuentas y repositorios se conservan.'
+          : 'Conectado. Todavía no hay administrador en este servidor: elegí usuario y contraseña y repetí la contraseña.')
+        return
+      }
+      if (!st.needsSetup && setup) setSetup(false)
+      if (st.needsSetup && password !== repeat) return setError('Las contraseñas no coinciden.')
+      const r = await api(st.needsSetup ? '/api/admin/setup' : '/api/admin/login', { method: 'POST', body: { user: user.trim(), password } })
+      onDone(r.token, r.user || user.trim())
     } catch (err) {
       setError(err.message)
     } finally {
@@ -75,16 +104,36 @@ function AdminLogin({ setup, onDone }) {
 
   return (
     <div className="pn-center">
-      <form className="pn-card pn-login" onSubmit={submit}>
+      <form className="pn-card pn-login" onSubmit={submit} noValidate>
         <Logo size={32} />
         <h1>{setup ? 'Crear administrador' : 'Panel de control'}</h1>
-        <p className="pn-muted">
-          {setup ? 'Es la primera vez que se abre el panel. Elegí la contraseña del administrador.' : 'Ingresá la contraseña del administrador.'}
-        </p>
-        <input type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
-        {setup && <input type="password" placeholder="Repetir contraseña" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
+        <p className="pn-muted">{setup ? 'Elegí el usuario y la contraseña del administrador.' : 'Ingresá la dirección de tu servidor, tu usuario y tu contraseña.'}</p>
+        <label className="pn-field">
+          <span>Dirección del servidor (URL)</span>
+          <input type="text" name="server" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="http://francotv.lat/francoflix"
+            value={server} onChange={(e) => setServer(e.target.value)} />
+        </label>
+        <label className="pn-field">
+          <span>Usuario</span>
+          <input autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="admin" value={user} onChange={(e) => setUser(e.target.value)} />
+        </label>
+        <label className="pn-field">
+          <span>Contraseña</span>
+          <input type="password" autoComplete={setup ? 'new-password' : 'current-password'} placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+        </label>
+        {setup && (
+          <label className="pn-field">
+            <span>Repetir contraseña</span>
+            <input type="password" autoComplete="new-password" placeholder="Repetir contraseña" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          </label>
+        )}
+        {info && <p className="pn-ok">{info}</p>}
         {error && <p className="pn-error">{error}</p>}
-        <button className="pn-btn pn-btn--primary" disabled={busy || !password}>{setup ? 'Crear y entrar' : 'Entrar'}</button>
+        <button className="pn-btn pn-btn--primary" disabled={busy || !password || !server.trim()}>{busy ? 'Conectando…' : setup ? 'Crear y entrar' : 'Entrar'}</button>
+        <details className="pn-help">
+          <summary>¿Olvidaste el usuario o la contraseña?</summary>
+          <p>En aaPanel abrí <b>Archivos</b>, entrá a la carpeta <code>francoflix/api/data</code> y creá un archivo vacío llamado <code>reset.txt</code>. Después volvé acá y tocá <b>Entrar</b>: vas a poder elegir un usuario y una contraseña nuevos. Tus cuentas y repositorios no se borran.</p>
+        </details>
       </form>
     </div>
   )
@@ -338,27 +387,33 @@ function Accounts({ token, onAuthError }) {
 }
 
 // ---------------- Ajustes ----------------
-function Settings({ token }) {
+function Settings({ token, user, onUser }) {
   const [current, setCurrent] = useState('')
+  const [newUser, setNewUser] = useState(user || 'admin')
   const [password, setPassword] = useState('')
   const [msg, setMsg] = useState(null)
   const submit = async (e) => {
     e.preventDefault()
     try {
-      await api('/api/admin/password', { method: 'POST', token, body: { current, password } })
+      const r = await api('/api/admin/password', { method: 'POST', token, body: { current, user: newUser.trim(), password } })
       setCurrent(''); setPassword('')
-      setMsg({ ok: true, text: 'Contraseña actualizada.' })
+      onUser(r.user || newUser.trim())
+      setMsg({ ok: true, text: password ? 'Usuario y contraseña actualizados.' : 'Usuario actualizado.' })
     } catch (err) { setMsg({ ok: false, text: err.message }) }
   }
   return (
     <>
       <header className="pn-head"><h1>Ajustes</h1></header>
       <form className="pn-card pn-narrow" onSubmit={submit}>
-        <h2>Cambiar contraseña del administrador</h2>
-        <input type="password" placeholder="Contraseña actual" value={current} onChange={(e) => setCurrent(e.target.value)} />
-        <input type="password" placeholder="Contraseña nueva (mín. 8)" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <h2>Usuario y contraseña del administrador</h2>
+        <label className="pn-field"><span>Usuario</span>
+          <input autoCapitalize="none" value={newUser} onChange={(e) => setNewUser(e.target.value)} /></label>
+        <label className="pn-field"><span>Contraseña nueva (dejala vacía para no cambiarla)</span>
+          <input type="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label className="pn-field"><span>Contraseña actual (para confirmar)</span>
+          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></label>
         {msg && <p className={msg.ok ? 'pn-ok' : 'pn-error'}>{msg.text}</p>}
-        <button className="pn-btn pn-btn--primary" disabled={!current || !password}>Guardar</button>
+        <button className="pn-btn pn-btn--primary" disabled={!current || !newUser.trim()}>Guardar</button>
       </form>
     </>
   )

@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const DATA_DIR = process.env.DATA_DIR || path.join(import.meta.dirname, 'data')
+export const DATA_DIR = process.env.DATA_DIR || path.join(import.meta.dirname, 'data')
 const FILE = path.join(DATA_DIR, 'db.json')
 
 const empty = () => ({ admin: null, adminSessions: [], accounts: [], sessions: [], repos: [] })

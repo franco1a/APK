@@ -13,8 +13,31 @@ const resolved = () => {
   return v && v.startsWith('http') ? v : ''
 }
 
+// Panel de control: se puede elegir a qué servidor conectarse (se recuerda en este dispositivo).
+const PANEL_KEY = 'ff-panel-server'
+const inPanel = () => location.hash.startsWith('#/panel')
+const here = () => location.origin + location.pathname.replace(/\/[^/]*$/, '')
+export const getPanelServer = () => localStorage.getItem(PANEL_KEY) || ''
+export const defaultPanelServer = () => (Capacitor.isNativePlatform() ? resolved() || APP_SERVER : here())
+/** Limpia lo que escribe el usuario: agrega http://, saca "/", "#/panel", "/api/..." o "/index.html" del final. */
+export function normalizeServer(input) {
+  let u = String(input || '').trim()
+  if (!u) return ''
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u
+  u = u.replace(/#.*$/, '').replace(/\?.*$/, '').replace(/\/(api(\/index\.php)?|index\.html?|panel)\/?$/i, '').replace(/\/+$/, '')
+  return u
+}
+export function setPanelServer(u) {
+  const v = normalizeServer(u)
+  if (!v || (!Capacitor.isNativePlatform() && v === here())) localStorage.removeItem(PANEL_KEY)
+  else localStorage.setItem(PANEL_KEY, v)
+}
+
 // En la web (abierta desde el mismo dominio) se usa ese mismo sitio; en el APK, el servidor incluido.
-export const getServer = () => (Capacitor.isNativePlatform() ? resolved() || APP_SERVER : '')
+export const getServer = () => {
+  if (inPanel() && getPanelServer()) return getPanelServer()
+  return Capacitor.isNativePlatform() ? resolved() || APP_SERVER : ''
+}
 
 // Las rutas se piden como "api/index.php?r=/ruta": funciona igual con el servidor Node y con la versión PHP
 // (Apache, Nginx, aaPanel, cPanel), incluso dentro de una subcarpeta y sin reglas de reescritura.
@@ -73,7 +96,10 @@ export async function api(path, { token, method = 'GET', body } = {}) {
     try {
       res = await fetch(url, { method: sendMethod, headers, body: payload ? JSON.stringify(payload) : undefined })
     } catch {
-      throw Object.assign(new Error(`No se pudo conectar con el servidor (${where}).`), { status: 0 })
+      const mixed = location.protocol === 'https:' && /^http:/i.test(where)
+      throw Object.assign(new Error(mixed
+        ? `Esta página está en https y el servidor (${where}) en http: el navegador bloquea esa conexión. Abrí el panel con http:// o usá https:// en la dirección.`
+        : `No se pudo conectar con el servidor (${where}). Revisá la dirección y que la carpeta esté subida.`), { status: 0 })
     }
     status = res.status
     data = safeJson(await res.text())

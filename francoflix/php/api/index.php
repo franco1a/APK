@@ -493,32 +493,61 @@ db_migrate();
 if ($r === '/ping') {
     $w = is_writable(DATA_DIR);
     send(200, ['ok' => true, 'app' => 'FrancoFlix', 'php' => PHP_VERSION, 'curl' => function_exists('curl_init'),
-        'datos_escribibles' => $w, 'administrador_creado' => (bool) $DB['admin'],
+        'datos_escribibles' => $w, 'administrador_creado' => (bool) $DB['admin'], 'recuperacion_pendiente' => reset_file() !== null,
         'mensaje' => $w ? 'El servidor de FrancoFlix funciona.' : 'Falta permiso de escritura en api/data.']);
 }
 
 // ----- administrador -----
+// Para recuperar el acceso: crear el archivo api/data/reset.txt (con el administrador de archivos de aaPanel).
+// El panel vuelve a pedir crear usuario y contraseña; las cuentas y los repositorios se conservan.
+function reset_file(): ?string {
+    foreach (['reset.txt', 'RESET.txt', 'reset', 'RESET', 'Reset.txt'] as $f) if (is_file(DATA_DIR . '/' . $f)) return DATA_DIR . '/' . $f;
+    return null;
+}
+function admin_user(): string { global $DB; return (string) ($DB['admin']['user'] ?? 'admin'); }
+function norm_user($u): string { return mb_strtolower(trim((string) $u)); }
 if ($r === '/admin/status' && $m === 'GET') {
-    send(200, ['needsSetup' => !$DB['admin'], 'loggedIn' => find_session('adminSessions') !== null]);
+    send(200, ['needsSetup' => !$DB['admin'] || reset_file() !== null, 'reset' => $DB['admin'] && reset_file() !== null,
+        'loggedIn' => find_session('adminSessions') !== null, 'app' => 'FrancoFlix']);
 }
 if ($r === '/admin/setup' && $m === 'POST') {
     rate_limit('setup');
-    if ($DB['admin']) fail(409, 'El administrador ya fue creado.');
-    $pw = body()['password'] ?? null;
-    if (!is_string($pw) || strlen($pw) < 8) fail(400, 'La contraseña debe tener al menos 8 caracteres.');
-    $DB['admin'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT)];
+    $reset = reset_file();
+    if ($DB['admin'] && $reset === null) fail(409, 'El administrador ya fue creado. Ingresá con tu usuario y contraseña.');
+    $b = body();
+    $user = trim((string) ($b['user'] ?? ''));
+    if ($user === '') $user = 'admin';
+    if (mb_strlen($user) > 40) fail(400, 'El usuario es demasiado largo.');
+    $pw = $b['password'] ?? null;
+    if (!is_string($pw) || strlen($pw) < 6) fail(400, 'La contraseña debe tener al menos 6 caracteres.');
+    $DB['admin'] = ['user' => $user, 'hash' => password_hash($pw, PASSWORD_DEFAULT)];
+    $DB['adminSessions'] = [];
     $t = new_session('adminSessions');
     db_save();
-    send(200, ['token' => $t]);
+    if ($reset !== null) @unlink($reset);
+    send(200, ['token' => $t, 'user' => $user]);
 }
 if ($r === '/admin/login' && $m === 'POST') {
-    rate_limit('admin-login');
-    $pw = body()['password'] ?? null;
-    if (!$DB['admin'] || !is_string($pw) || !password_verify($pw, $DB['admin']['hash'])) fail(401, 'Contraseña incorrecta.');
+    $b = body();
+    $key = client_ip() . '|admin-login';
+    $now = now_ms();
+    $fails = array_values(array_filter($DB['attempts'][$key] ?? [], function ($t) use ($now) { return $now - $t < 600000; }));
+    if (count($fails) >= 10) fail(429, 'Demasiados intentos fallidos. Esperá 10 minutos y probá de nuevo.');
+    $pw = $b['password'] ?? null;
+    $userOk = !isset($b['user']) || norm_user($b['user']) === '' || norm_user($b['user']) === norm_user(admin_user());
+    if (!$DB['admin'] || !is_string($pw) || !$userOk || !password_verify($pw, $DB['admin']['hash'])) {
+        $fails[] = $now;
+        $DB['attempts'][$key] = $fails;
+        db_save();
+        fail(401, $DB['admin'] ? 'Usuario o contraseña incorrectos.' : 'Todavía no se creó el administrador.');
+    }
+    unset($DB['attempts'][$key]);
+    if (empty($DB['admin']['user'])) $DB['admin']['user'] = trim((string) ($b['user'] ?? '')) ?: 'admin';
     $t = new_session('adminSessions');
     db_save();
-    send(200, ['token' => $t]);
+    send(200, ['token' => $t, 'user' => admin_user()]);
 }
+if ($r === '/admin/me' && $m === 'GET') { require_admin(); send(200, ['user' => admin_user()]); }
 if ($r === '/admin/logout' && $m === 'POST') {
     require_admin();
     $h = hash_token(token_from_request());
@@ -531,8 +560,10 @@ if ($r === '/admin/password' && $m === 'POST') {
     $b = body();
     if (!password_verify((string) ($b['current'] ?? ''), $DB['admin']['hash'])) fail(400, 'La contraseña actual no es correcta.');
     $pw = $b['password'] ?? null;
-    if (!is_string($pw) || strlen($pw) < 8) fail(400, 'La contraseña nueva debe tener al menos 8 caracteres.');
-    $DB['admin'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT)];
+    $user = trim((string) ($b['user'] ?? '')) ?: admin_user();
+    if (($pw === null || $pw === '') && isset($b['user'])) { $DB['admin']['user'] = $user; db_save(); send(200, ['ok' => true, 'user' => $user]); }
+    if (!is_string($pw) || strlen($pw) < 6) fail(400, 'La contraseña nueva debe tener al menos 6 caracteres.');
+    $DB['admin'] = ['user' => $user, 'hash' => password_hash($pw, PASSWORD_DEFAULT)];
     db_save();
     send(200, ['ok' => true]);
 }

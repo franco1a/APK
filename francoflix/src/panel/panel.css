@@ -78,3 +78,12 @@
 .pn-file span:hover { border-color: var(--red); }
 .pn-file small { color: #6fe08b; }
 .pn code { background: #0f0f13; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+/* Ingreso */
+.pn-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: #b3b3b3; font-weight: 600; }
+.pn-field input { width: 100%; }
+.pn-help { text-align: left; font-size: 13px; color: #a3a3a3; }
+.pn-help summary { cursor: pointer; color: #ddd; padding: 4px 0; }
+.pn-help p { line-height: 1.5; margin: 8px 0 0; }
+.pn-help code { background: #222; padding: 1px 5px; border-radius: 4px; color: #fff; }
+.pn-server { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 11px; }

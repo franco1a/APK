@@ -15,7 +15,13 @@ ABRIR
 
 PRIMEROS PASOS
 --------------
-  1) Abrí el panel: la primera vez te pide crear la contraseña del administrador.
+  1) Abrí el panel. Te pide:
+       - Dirección del servidor (URL): http://francotv.lat/francoflix
+       - Usuario y contraseña del administrador.
+     La primera vez creás el usuario y la contraseña. Si ya tenías contraseña
+     de antes, tu usuario es "admin".
+     El panel también se abre desde la app: "Panel de administración" debajo
+     del botón Ingresar.
   2) "Cuentas y códigos": creá una cuenta. Te da un código tipo ABCD-EFGH.
   3) "Repositorios": agregá tu repositorio (URL de un archivo JSON o pegando el JSON).
      Para probar, podés usar los ejemplos incluidos:
@@ -38,8 +44,11 @@ DATOS Y COPIA DE SEGURIDAD
   Ese archivo no se puede leer desde el navegador. Hacé copia de seguridad
   descargándolo por FTP o el administrador de archivos.
 
-  ¿Olvidaste la contraseña del panel? Borrá db.php (se pierden cuentas y
-  repositorios) o pedime cómo resetear solo la contraseña.
+  ¿Olvidaste el usuario o la contraseña del panel?
+    En aaPanel > Archivos, entrá a francoflix/api/data y creá un archivo
+    vacío llamado reset.txt. Abrí el panel: te deja crear usuario y contraseña
+    nuevos (las cuentas y repositorios NO se borran). El archivo se borra solo.
+  Después de 10 intentos fallidos el panel se bloquea 10 minutos.
 
 LISTAS M3U / M3U8
 -----------------

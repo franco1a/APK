@@ -47,6 +47,7 @@ export default function CodeLogin({ onLogin }) {
         <button className="btn btn--red" disabled={busy || code.length < 9}>
           {busy ? 'Ingresando…' : 'Ingresar'}
         </button>
+        <a className="login__link" href="#/panel">Panel de administración</a>
       </form>
     </div>
   )
