@@ -82,8 +82,13 @@ shot 18_mediafire_listo 25
 adb logcat -c || true
 adb shell am start -n $PKG/.MainActivity --es open 04451
 shot 19_codigo_propio 5
-for n in 1 2 3 4 5 6; do shot 19_codigo_propio_$n 15; done
-adb logcat -d > shots/logcat_codigo.txt || true
+shot 19_codigo_propio_1 10
+# Pulsar "Continuar" en la página (como lo haría la persona) y seguir la descarga
+adb shell input tap 960 906
+shot 19_codigo_propio_2 3
+for n in 3 4 5 6 7 8 9; do shot 19_codigo_propio_$n 15; done
+adb logcat -d -v time -s TVLoader:V AndroidRuntime:E ActivityManager:W chromium:I > shots/logcat_codigo.txt || true
+adb logcat -d -v time | tail -n 400 > shots/logcat_cola.txt || true
 adb shell ls -la /sdcard/Android/data/$PKG/files/ /sdcard/Android/data/$PKG/files/Download/ >> shots/logcat_codigo.txt 2>&1 || true
 adb logcat -d -s AndroidRuntime:E > shots/crashes.txt || true
 echo "listo"

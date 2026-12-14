@@ -79,7 +79,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           files: |
             shots/*.png
-            shots/crashes.txt
+            shots/*.txt
 
   screenshots-mobile:
     needs: build
