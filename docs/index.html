@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1018">
+<title>Acortador TVLoader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2334D399'/%3E%3Cpath d='M18 22h28M32 22v24' stroke='%2304241A' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #07090d; --bg-top: #111a26;
+    --surface: #141b25; --surface-2: #1b2430; --surface-3: #243142;
+    --stroke: #253040; --text: #f3f6f9; --dim: #93a1b2; --faint: #5b6878;
+    --accent: #34d399; --accent-2: #10b981; --on-accent: #04241a; --accent-soft: rgba(52,211,153,.14);
+    --danger: #f87171; --amber: #fbbf24; --blue: #60a5fa;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--text); background: var(--bg);
+    background-image: radial-gradient(1200px 600px at 10% -10%, #15263a 0%, transparent 60%),
+                      radial-gradient(900px 500px at 110% 10%, rgba(16,185,129,.10) 0%, transparent 60%),
+                      linear-gradient(180deg, var(--bg-top), var(--bg) 70%);
+    background-attachment: fixed;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 8px 0 28px; }
+  .logo { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+          display: grid; place-items: center; color: var(--on-accent); flex: none; box-shadow: 0 8px 24px rgba(16,185,129,.25); }
+  .logo svg { width: 26px; height: 26px; }
+  header h1 { font-size: 21px; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--dim); font-size: 14px; }
+  .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+          background: var(--surface); border: 1px solid var(--stroke); color: var(--dim); font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .pill:hover { background: var(--surface-2); color: var(--text); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .pill.on .dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .card { background: rgba(20,27,37,.88); border: 1px solid var(--stroke); border-radius: var(--radius); padding: 24px;
+          box-shadow: 0 20px 60px rgba(0,0,0,.35); backdrop-filter: blur(8px); }
+  .card + .card { margin-top: 18px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 18px; font-size: 15px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--dim); margin: 0 0 6px; letter-spacing: .02em; text-transform: uppercase; }
+  input[type=text], input[type=url], input[type=password], input[type=search] {
+    width: 100%; padding: 15px 16px; border-radius: 14px; border: 1px solid var(--stroke); background: #0d131b;
+    color: var(--text); font: inherit; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder { color: var(--faint); }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .big { font-size: 18px; padding: 18px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .field-hint { font-size: 13px; color: var(--faint); margin-top: 6px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  button, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 14px;
+    border: 1px solid var(--stroke); background: var(--surface-2); color: var(--text); font-family: inherit; font-weight: 600; font-size: 15px; line-height: 1.2;
+    cursor: pointer; text-decoration: none; transition: transform .12s, background .15s, border-color .15s;
+  }
+  button:hover, .btn:hover { background: var(--surface-3); }
+  button:active { transform: scale(.98); }
+  button:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button[disabled] { opacity: .55; cursor: default; }
+  .primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); border-color: transparent; }
+  .primary:hover { background: linear-gradient(135deg, #4ade9f, var(--accent)); }
+  .grow { flex: 1 1 auto; }
+  .danger { color: var(--danger); }
+  .ghost { background: transparent; }
+  svg.i { width: 18px; height: 18px; flex: none; }
+
+  /* Resultado */
+  #result { display: none; text-align: center; border-color: rgba(52,211,153,.45); background: linear-gradient(180deg, rgba(52,211,153,.10), rgba(20,27,37,.92) 55%); }
+  #result.show { display: block; animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+  .digits { display: flex; justify-content: center; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
+  .digits span { width: 62px; height: 76px; border-radius: 16px; background: #0d131b; border: 1px solid var(--stroke);
+                 display: grid; place-items: center; font: 700 40px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text); }
+  .result-url { color: var(--dim); word-break: break-all; font-size: 14px; margin: 8px auto 0; max-width: 620px; }
+  .result-note { color: var(--dim); font-size: 14px; margin-top: 14px; }
+  #result .actions { justify-content: center; }
+
+  /* Lista */
+  .list-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .list-head h2 { margin: 0; }
+  .count { background: var(--surface-2); color: var(--dim); font-size: 13px; padding: 2px 10px; border-radius: 999px; }
+  .list-head input { max-width: 260px; margin-left: auto; padding: 11px 14px; }
+  .item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; border: 1px solid transparent; }
+  .item + .item { border-top-color: var(--stroke); border-radius: 0; }
+  .item:hover { background: rgba(36,49,66,.45); border-radius: 14px; border-color: transparent; }
+  .item:hover + .item { border-top-color: transparent; }
+  .code { font: 700 20px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--accent); background: var(--accent-soft);
+          padding: 10px 12px; border-radius: 12px; min-width: 92px; text-align: center; letter-spacing: .06em; flex: none; }
+  .meta { min-width: 0; flex: 1; }
+  .meta b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta a { color: var(--dim); font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+  .meta a:hover { color: var(--text); text-decoration: underline; }
+  .meta small { color: var(--faint); font-size: 12px; }
+  .item-actions { display: flex; gap: 6px; flex: none; }
+  .icon-btn { width: 42px; height: 42px; padding: 0; border-radius: 12px; background: transparent; border-color: transparent; color: var(--dim); }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn.danger:hover { color: var(--danger); }
+  .empty { text-align: center; color: var(--dim); padding: 30px 10px; }
+
+  /* Ayuda */
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step { background: var(--surface); border: 1px solid var(--stroke); border-radius: 16px; padding: 16px; }
+  .step .n { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft);
+             color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+  .step p { margin: 0; color: var(--dim); font-size: 14px; }
+  .step b { color: var(--text); }
+
+  /* Ventanas */
+  .modal { position: fixed; inset: 0; background: rgba(3,6,10,.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .modal.show { display: flex; animation: fade .2s ease-out; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal .card { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow: auto; }
+  ol.steps { padding-left: 20px; color: var(--dim); margin: 0 0 16px; }
+  ol.steps li { margin: 6px 0; }
+  ol.steps b, ol.steps code { color: var(--text); }
+  code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+  a.link { color: var(--accent); }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+           background: #1f2a38; border: 1px solid var(--stroke); color: var(--text); padding: 12px 18px; border-radius: 14px;
+           box-shadow: 0 12px 30px rgba(0,0,0,.4); transition: .25s; z-index: 30; max-width: calc(100% - 32px); text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { border-color: rgba(248,113,113,.5); }
+  .msg { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; background: rgba(248,113,113,.1); color: #fecaca; border: 1px solid rgba(248,113,113,.35); }
+  .msg.show { display: block; }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: r .7s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+
+  /* Redirección */
+  #redirect { display: none; min-height: 70vh; align-items: center; justify-content: center; text-align: center; }
+  body.redirecting #redirect { display: flex; }
+  body.redirecting #app { display: none; }
+  #redirect .spin { width: 40px; height: 40px; border-width: 4px; color: var(--accent); margin: 0 auto 18px; }
+
+  @media (max-width: 640px) {
+    .wrap { padding-top: 12px; }
+    header { flex-wrap: wrap; margin-bottom: 20px; }
+    header .pill { margin-left: 0; order: 3; }
+    .card { padding: 18px; }
+    .row, .how { grid-template-columns: 1fr; }
+    .actions > * { flex: 1 1 100%; }
+    .digits { gap: 6px; }
+    .digits span { width: 46px; height: 58px; font-size: 30px; border-radius: 12px; }
+    .list-head input { max-width: none; margin-left: 0; }
+    .item { flex-wrap: wrap; }
+    .meta { flex-basis: calc(100% - 110px); }
+    .item-actions { width: 100%; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path fill="currentColor" d="M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path fill="currentColor" d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path fill="currentColor" d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4H12.65zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+</svg>
+
+<div id="redirect">
+  <div>
+    <div class="spin"></div>
+    <h2 id="redirectTitle">Abriendo enlace…</h2>
+    <p class="sub" id="redirectText">Un momento.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></svg></div>
+    <div>
+      <h1>Acortador TVLoader</h1>
+      <p>Convierte cualquier enlace en un código para la app</p>
+    </div>
+    <button class="pill" id="connBtn" type="button"><span class="dot"></span><span id="connText">Sin conectar</span></button>
+  </header>
+
+  <form class="card" id="form" autocomplete="off">
+    <h2>Nuevo código</h2>
+    <p class="sub">Pega el enlace de tu archivo o página. Te daremos un código numérico que funciona en TVLoader.</p>
+    <label for="url">Enlace</label>
+    <input class="big" type="text" id="url" placeholder="https://www.mediafire.com/file/…" inputmode="url" spellcheck="false" autocapitalize="off" required>
+    <div class="row">
+      <div>
+        <label for="name">Nombre (opcional)</label>
+        <input type="text" id="name" placeholder="Ej.: Mi app de películas" maxlength="80">
+      </div>
+      <div>
+        <label for="custom">Código propio (opcional)</label>
+        <input type="text" id="custom" placeholder="Automático" inputmode="numeric" maxlength="10">
+        <div class="field-hint">Solo números y empezando por 0, p. ej. 0777.</div>
+      </div>
+    </div>
+    <div class="msg" id="formMsg"></div>
+    <div class="actions">
+      <button class="primary grow" type="submit" id="createBtn"><svg class="i"><use href="#i-bolt"/></svg><span>Acortar y crear código</span></button>
+    </div>
+  </form>
+
+  <section class="card" id="result" aria-live="polite">
+    <div class="eyebrow" id="resultEyebrow">Código listo</div>
+    <div class="digits" id="digits"></div>
+    <div class="result-url" id="resultUrl"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="copyCode"><svg class="i"><use href="#i-copy"/></svg>Copiar código</button>
+      <button type="button" id="copyLink"><svg class="i"><use href="#i-link"/></svg>Copiar enlace corto</button>
+      <button type="button" id="newOne"><svg class="i"><use href="#i-plus"/></svg>Crear otro</button>
+    </div>
+    <p class="result-note">En TVLoader: <b>Inicio</b> → escribe el código con el teclado numérico → <b>Ir</b>.</p>
+  </section>
+
+  <section class="card">
+    <div class="list-head">
+      <h2>Mis códigos</h2><span class="count" id="count">0</span>
+      <input type="search" id="search" placeholder="Buscar código, nombre o enlace">
+    </div>
+    <div id="list"><div class="empty"><div class="spin" style="margin:0 auto"></div></div></div>
+  </section>
+
+  <section class="card">
+    <h2>¿Cómo funciona?</h2>
+    <p class="sub">Los códigos se guardan en tu repositorio de GitHub y TVLoader los lee al momento.</p>
+    <div class="how">
+      <div class="step"><div class="n">1</div><p><b>Pega un enlace</b> de MediaFire, Drive, Dropbox, una web o un APK directo.</p></div>
+      <div class="step"><div class="n">2</div><p><b>Recibe un código</b> que empieza por 0, por ejemplo <b>04827</b>.</p></div>
+      <div class="step"><div class="n">3</div><p><b>Escríbelo en TVLoader</b> y la app descarga el archivo o abre la página.</p></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="tokenModal" role="dialog" aria-modal="true" aria-labelledby="tokenTitle">
+  <form class="card" id="tokenForm" autocomplete="off">
+    <h2 id="tokenTitle">Conectar con GitHub</h2>
+    <p class="sub">Para crear códigos hace falta una clave de GitHub con permiso para guardar en tu repositorio. Se hace una sola vez y se queda guardada en este navegador.</p>
+    <ol class="steps">
+      <li>Abre <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+      <li><b>Token name</b>: <code>Acortador</code>. <b>Expiration</b>: la que prefieras.</li>
+      <li><b>Repository access</b> → <b>Only select repositories</b> → <code>franco1a/APK</code>.</li>
+      <li><b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> → <b>Read and write</b>.</li>
+      <li>Pulsa <b>Generate token</b>, copia la clave (empieza por <code>github_pat_</code>) y pégala aquí.</li>
+    </ol>
+    <label for="token">Clave de GitHub</label>
+    <input type="password" id="token" placeholder="github_pat_…" spellcheck="false">
+    <div class="msg" id="tokenMsg"></div>
+    <div class="actions">
+      <button class="primary grow" type="submit" id="tokenSave"><svg class="i"><use href="#i-key"/></svg><span>Guardar y conectar</span></button>
+      <button type="button" id="tokenForget" class="danger">Desconectar</button>
+      <button type="button" id="tokenClose" class="ghost">Cerrar</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <form class="card" id="editForm" autocomplete="off">
+    <h2 id="editTitle">Editar código</h2>
+    <p class="sub">El código sigue siendo el mismo; solo cambia a dónde lleva.</p>
+    <label for="editUrl">Enlace</label>
+    <input type="text" id="editUrl" inputmode="url" spellcheck="false" required>
+    <div style="height:14px"></div>
+    <label for="editName">Nombre</label>
+    <input type="text" id="editName" maxlength="80">
+    <div class="msg" id="editMsg"></div>
+    <div class="actions">
+      <button class="primary grow" type="submit" id="editSave"><span>Guardar cambios</span></button>
+      <button type="button" id="editClose" class="ghost">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  // Debe coincidir con MyCodes.java de la app
+  const REPO = 'franco1a/APK';
+  const BRANCH = 'ccr-f7ccd071-sk9k2e';
+  const PATH = 'docs/codes.json';
+  const API = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
+  const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${PATH}`;
+  const PAGE = 'https://franco1a.github.io/APK/';
+  const TOKEN_KEY = 'tvloader.token';
+
+  const $ = (id) => document.getElementById(id);
+  let data = { codes: {} };
+  let token = '';
+  try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+
+  // ---------- utilidades ----------
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const b64decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+  const b64encode = (str) => { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach((b) => bin += String.fromCharCode(b)); return btoa(bin); };
+  const shortLink = (code) => PAGE + '?c=' + code;
+
+  function toast(text, err) {
+    const t = $('toast');
+    t.textContent = text; t.classList.toggle('err', !!err); t.classList.add('show');
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function showMsg(id, text) { const m = $(id); m.textContent = text || ''; m.classList.toggle('show', !!text); }
+  function busy(btn, on, label) {
+    btn.disabled = on;
+    if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="spin"></span><span>' + esc(label || 'Guardando…') + '</span>'; }
+    else if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} ta.remove();
+    }
+    toast('Copiado: ' + text);
+  }
+  function normalizeUrl(input) {
+    let s = (input || '').trim();
+    if (!s) return null;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
+    try {
+      const u = new URL(s);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      if (!u.hostname.includes('.') && u.hostname !== 'localhost') return null;
+      return u.toString();
+    } catch (e) { return null; }
+  }
+  function formatDate(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; }
+  }
+
+  // ---------- GitHub ----------
+  class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+
+  function headers(withToken) {
+    const h = { Accept: 'application/vnd.github+json' };
+    if (withToken && token) h.Authorization = 'Bearer ' + token;
+    return h;
+  }
+  function friendly(err) {
+    const s = err && err.status;
+    if (s === 401) return 'La clave de GitHub no es válida o ya caducó. Crea una nueva y vuelve a conectar.';
+    if (s === 403 || s === 404) return token
+      ? 'La clave no tiene permiso para guardar en franco1a/APK. Revisa que tenga "Contents: Read and write" para ese repositorio.'
+      : 'GitHub limitó las consultas por un rato. Espera unos minutos y vuelve a intentarlo.';
+    if (s === 422) return 'GitHub no aceptó el cambio. Vuelve a intentarlo.';
+    if (s >= 500) return 'GitHub no responde ahora mismo. Inténtalo en un momento.';
+    return 'No se pudo conectar con GitHub. Revisa tu conexión a Internet.';
+  }
+  function parseCodes(text) {
+    const j = JSON.parse(text);
+    if (!j.codes || typeof j.codes !== 'object') j.codes = {};
+    return j;
+  }
+  // Lee codes.json. Con clave usa la API (al día); sin clave prueba la API y luego raw.
+  async function load(withToken) {
+    let r;
+    try {
+      r = await fetch(`${API}?ref=${encodeURIComponent(BRANCH)}&_=${Date.now()}`, { headers: headers(withToken), cache: 'no-store' });
+    } catch (e) { r = null; }
+    if (r && r.ok) {
+      const j = await r.json();
+      return { sha: j.sha, data: parseCodes(b64decode(j.content || '')) };
+    }
+    if (r && r.status === 404 && withToken && token) return { sha: null, data: { codes: {} } };
+    if (r && withToken && token && (r.status === 401 || r.status === 403)) throw new HttpError(r.status, 'auth');
+    // Sin clave (o límite de la API): copia pública
+    const rr = await fetch(`${RAW}?_=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+    if (rr && rr.ok) return { sha: null, data: parseCodes(await rr.text()) };
+    if (rr && rr.status === 404) return { sha: null, data: { codes: {} } };
+    throw new HttpError(r ? r.status : 0, 'load');
+  }
+  // Aplica un cambio sobre la versión más reciente y lo guarda (reintenta si alguien guardó a la vez).
+  async function save(mutate, message) {
+    if (!token) throw new HttpError(401, 'no token');
+    let lastErr;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const cur = await load(true);
+      const result = mutate(cur.data);
+      const body = { message: typeof message === 'function' ? message(result) : message, content: b64encode(JSON.stringify(cur.data, null, 2) + '\n'), branch: BRANCH };
+      if (cur.sha) body.sha = cur.sha;
+      const r = await fetch(API, { method: 'PUT', headers: { ...headers(true), 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .catch(() => null);
+      if (r && r.ok) { data = cur.data; return result; }
+      lastErr = new HttpError(r ? r.status : 0, 'save');
+      if (!r || !(r.status === 409 || r.status === 422 || r.status >= 500)) break;
+      await new Promise((res) => setTimeout(res, 600 * (attempt + 1)));
+    }
+    throw lastErr;
+  }
+
+  // ---------- conexión ----------
+  function renderConn() {
+    $('connBtn').classList.toggle('on', !!token);
+    $('connText').textContent = token ? 'Conectado a GitHub' : 'Conectar GitHub';
+    $('tokenForget').style.display = token ? '' : 'none';
+  }
+  function openToken(msg) {
+    $('token').value = '';
+    showMsg('tokenMsg', msg || '');
+    $('tokenModal').classList.add('show');
+    setTimeout(() => $('token').focus(), 50);
+  }
+  function closeModal(id) { $(id).classList.remove('show'); }
+  $('connBtn').addEventListener('click', () => openToken());
+  $('tokenClose').addEventListener('click', () => closeModal('tokenModal'));
+  $('tokenForget').addEventListener('click', () => {
+    token = ''; try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    renderConn(); closeModal('tokenModal'); toast('Clave borrada de este navegador');
+  });
+  $('tokenForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = $('token').value.trim();
+    if (!t) { showMsg('tokenMsg', 'Pega la clave de GitHub.'); return; }
+    const btn = $('tokenSave'); busy(btn, true, 'Comprobando…'); showMsg('tokenMsg', '');
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + t }, cache: 'no-store' });
+      if (!r.ok) throw new HttpError(r.status, 'check');
+      const repo = await r.json();
+      if (repo.permissions && repo.permissions.push === false) throw new HttpError(403, 'no push');
+      token = t; try { localStorage.setItem(TOKEN_KEY, t); } catch (err) {}
+      renderConn(); closeModal('tokenModal'); toast('¡Conectado! Ya puedes crear códigos');
+      refresh();
+    } catch (err) {
+      const prev = token; token = t; showMsg('tokenMsg', friendly(err)); token = prev;
+    } finally { busy(btn, false); }
+  });
+
+  // ---------- lista ----------
+  function entries() {
+    return Object.entries(data.codes || {}).map(([code, v]) => {
+      const o = typeof v === 'string' ? { url: v } : (v || {});
+      return { code, url: o.url || '', name: o.name || '', created: o.created || '' };
+    }).sort((a, b) => (b.created || '').localeCompare(a.created || '') || a.code.localeCompare(b.code));
+  }
+  function render() {
+    const all = entries();
+    $('count').textContent = all.length;
+    const q = $('search').value.trim().toLowerCase();
+    const list = q ? all.filter((e) => (e.code + ' ' + e.name + ' ' + e.url).toLowerCase().includes(q)) : all;
+    if (!all.length) { $('list').innerHTML = '<div class="empty">Todavía no tienes códigos. Crea el primero arriba.</div>'; return; }
+    if (!list.length) { $('list').innerHTML = '<div class="empty">Nada coincide con tu búsqueda.</div>'; return; }
+    $('list').innerHTML = list.map((e) => `
+      <div class="item">
+        <div class="code">${esc(e.code)}</div>
+        <div class="meta">
+          <b>${esc(e.name || hostOf(e.url))}</b>
+          <a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a>
+          ${e.created ? `<small>Creado el ${esc(formatDate(e.created))}</small>` : ''}
+        </div>
+        <div class="item-actions">
+          <button type="button" class="icon-btn" title="Copiar código" aria-label="Copiar código ${esc(e.code)}" data-act="copy" data-code="${esc(e.code)}"><svg class="i"><use href="#i-copy"/></svg></button>
+          <button type="button" class="icon-btn" title="Copiar enlace corto" aria-label="Copiar enlace corto" data-act="link" data-code="${esc(e.code)}"><svg class="i"><use href="#i-link"/></svg></button>
+          <button type="button" class="icon-btn" title="Editar" aria-label="Editar ${esc(e.code)}" data-act="edit" data-code="${esc(e.code)}"><svg class="i"><use href="#i-edit"/></svg></button>
+          <button type="button" class="icon-btn danger" title="Borrar" aria-label="Borrar ${esc(e.code)}" data-act="del" data-code="${esc(e.code)}"><svg class="i"><use href="#i-del"/></svg></button>
+        </div>
+      </div>`).join('');
+  }
+  function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return url; } }
+  $('search').addEventListener('input', render);
+
+  async function refresh() {
+    try { data = (await load(!!token)).data; render(); }
+    catch (err) { $('list').innerHTML = `<div class="empty">${esc(friendly(err))}</div>`; }
+  }
+
+  let editing = null;
+  $('list').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const code = b.dataset.code; const entry = entries().find((x) => x.code === code); if (!entry) return;
+    if (b.dataset.act === 'copy') return copy(code);
+    if (b.dataset.act === 'link') return copy(shortLink(code));
+    if (!token) return openToken('Conecta tu GitHub para editar o borrar códigos.');
+    if (b.dataset.act === 'edit') {
+      editing = code; $('editTitle').textContent = 'Editar código ' + code;
+      $('editUrl').value = entry.url; $('editName').value = entry.name; showMsg('editMsg', '');
+      $('editModal').classList.add('show'); setTimeout(() => $('editUrl').focus(), 50);
+      return;
+    }
+    if (b.dataset.act === 'del') {
+      if (!confirm(`¿Borrar el código ${code}?\n\nDejará de funcionar en TVLoader.`)) return;
+      b.disabled = true;
+      try {
+        await save((d) => { delete d.codes[code]; }, `Borrar código ${code}`);
+        render(); toast('Código ' + code + ' borrado');
+      } catch (err) { toast(friendly(err), true); b.disabled = false; }
+    }
+  });
+  $('editClose').addEventListener('click', () => closeModal('editModal'));
+  $('editForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = normalizeUrl($('editUrl').value);
+    if (!url) { showMsg('editMsg', 'Ese enlace no es válido. Debe empezar por http:// o https://'); return; }
+    const name = $('editName').value.trim();
+    const btn = $('editSave'); busy(btn, true); showMsg('editMsg', '');
+    try {
+      await save((d) => {
+        const prev = d.codes[editing];
+        const o = typeof prev === 'object' && prev ? prev : {};
+        d.codes[editing] = { ...o, url, name, updated: new Date().toISOString() };
+      }, `Editar código ${editing}`);
+      closeModal('editModal'); render(); toast('Código ' + editing + ' actualizado');
+    } catch (err) { showMsg('editMsg', friendly(err)); }
+    finally { busy(btn, false); }
+  });
+
+  // ---------- crear ----------
+  function newCode(taken) {
+    for (let len = 5; len <= 10; len++) {
+      for (let i = 0; i < 60; i++) {
+        let c = '0';
+        for (let k = 1; k < len; k++) c += Math.floor(Math.random() * 10);
+        if (!taken[c] && !/^0(\d)\1+$/.test(c)) return c;
+      }
+    }
+    throw new Error('sin códigos libres');
+  }
+  function showResult(code, url, existed) {
+    $('digits').innerHTML = code.split('').map((d) => `<span>${d}</span>`).join('');
+    $('resultUrl').textContent = url;
+    $('resultEyebrow').textContent = existed ? 'Este enlace ya tenía código' : 'Código listo';
+    $('result').dataset.code = code;
+    $('result').classList.remove('show'); void $('result').offsetWidth; $('result').classList.add('show');
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showMsg('formMsg', '');
+    const url = normalizeUrl($('url').value);
+    if (!url) { showMsg('formMsg', 'Ese enlace no es válido. Pega una dirección completa, por ejemplo https://www.mediafire.com/file/…'); $('url').focus(); return; }
+    const custom = $('custom').value.trim();
+    if (custom && !/^0\d{3,9}$/.test(custom)) {
+      showMsg('formMsg', 'El código propio debe tener entre 4 y 10 números y empezar por 0 (así no choca con los códigos de Downloader).');
+      $('custom').focus(); return;
+    }
+    if (!token) { openToken('Conecta tu GitHub para poder crear códigos.'); return; }
+    const name = $('name').value.trim();
+    const btn = $('createBtn'); busy(btn, true, 'Creando código…');
+    try {
+      const res = await save((d) => {
+        if (custom) {
+          if (d.codes[custom]) throw Object.assign(new Error('ocupado'), { taken: custom });
+          d.codes[custom] = { url, name, created: new Date().toISOString() };
+          return { code: custom };
+        }
+        const same = Object.entries(d.codes).find(([, v]) => (typeof v === 'string' ? v : v && v.url) === url);
+        if (same) throw Object.assign(new Error('existe'), { existing: same[0] });
+        const code = newCode(d.codes);
+        d.codes[code] = { url, name, created: new Date().toISOString() };
+        return { code };
+      }, (r) => 'Nuevo código ' + r.code);
+      showResult(res.code, url, false);
+      $('form').reset(); render();
+    } catch (err) {
+      if (err.existing) { showResult(err.existing, url, true); await refresh(); }
+      else if (err.taken) showMsg('formMsg', `El código ${err.taken} ya está en uso. Elige otro o déjalo en automático.`);
+      else showMsg('formMsg', friendly(err));
+    } finally { busy(btn, false); }
+  });
+  $('copyCode').addEventListener('click', () => copy($('result').dataset.code));
+  $('copyLink').addEventListener('click', () => copy(shortLink($('result').dataset.code)));
+  $('newOne').addEventListener('click', () => { $('result').classList.remove('show'); $('url').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModal('tokenModal'); closeModal('editModal'); }
+  });
+  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); }));
+
+  // ---------- enlace corto: ?c=01234 ----------
+  async function redirect(code) {
+    document.body.classList.add('redirecting');
+    $('redirectText').textContent = 'Código ' + code;
+    try {
+      const d = (await load(false)).data;
+      const v = d.codes[code];
+      const url = typeof v === 'string' ? v : v && v.url;
+      if (url && /^https?:\/\//i.test(url)) { location.replace(url); return; }
+      $('redirectTitle').textContent = 'Código no encontrado';
+      $('redirectText').innerHTML = `El código <b>${esc(code)}</b> no existe o fue borrado.`;
+    } catch (err) {
+      $('redirectTitle').textContent = 'No se pudo abrir';
+      $('redirectText').textContent = friendly(err);
+    }
+    document.querySelector('#redirect .spin').style.display = 'none';
+  }
+
+  const params = new URLSearchParams(location.search);
+  const c = (params.get('c') || location.hash.replace(/^#/, '')).trim();
+  renderConn();
+  if (/^\d{3,10}$/.test(c)) redirect(c);
+  else refresh();
+})();
+</script>
+</body>
+</html>

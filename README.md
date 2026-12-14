@@ -38,6 +38,19 @@ Al girar el aparato se conserva la sección, el código escrito, la página abie
 - **Mis archivos**: instalar, abrir la app, desinstalar o eliminar.
 - **Ajustes** con interruptores grandes; errores y avisos en español.
 
+## Acortador de códigos propios
+
+Página: **https://franco1a.github.io/APK/** (archivo `docs/index.html`).
+
+Pegas un enlace y te da un código que empieza por **0** (por ejemplo `04827`) para escribir en TVLoader.
+Los códigos se guardan en `docs/codes.json` de esta rama y la app los lee al momento. Como los códigos de
+Downloader nunca empiezan por 0, no chocan entre sí. También sirve como enlace corto en cualquier
+navegador: `https://franco1a.github.io/APK/?c=04827`.
+
+Activarla (una sola vez): **Settings → Pages → Build and deployment → Source: Deploy from a branch →
+Branch: `ccr-f7ccd071-sk9k2e` / carpeta `/docs` → Save**. Para crear códigos, la página pide una clave de
+GitHub (fine-grained token con *Contents: Read and write* solo para `franco1a/APK`), que se guarda en tu navegador.
+
 ## Descargar el APK
 
 Cada push compila la app en GitHub Actions, ejecuta las pruebas (incluida una contra el

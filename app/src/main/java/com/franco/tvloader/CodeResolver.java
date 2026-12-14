@@ -16,6 +16,10 @@ public final class CodeResolver {
 
     private static final Pattern CODE = Pattern.compile("^\\s*(?:(?:https?://)?(?:www\\.|go\\.)?(?:aftv\\.news|aftvnews\\.com)/)?(\\d{3,10})\\s*/?$",
             Pattern.CASE_INSENSITIVE);
+    /** Enlace corto de nuestro propio acortador: franco1a.github.io/APK/?c=01234 */
+    private static final Pattern OWN_LINK = Pattern.compile(
+            "^\\s*(?:https?://)?franco1a\\.github\\.io/APK/?(?:index\\.html)?\\?c=(\\d{3,10})\\s*$",
+            Pattern.CASE_INSENSITIVE);
     /** Página intermedia del acortador: "Redirecting <span id=countdown>…</span> to: <a href="URL">". */
     private static final Pattern SHORTENER_TARGET = Pattern.compile(
             "Redirecting\\s*<span[^>]*id=[\"']?countdown[^>]*>.*?</span>\\s*to:\\s*<a[^>]+href\\s*=\\s*[\"']([^\"']+)[\"']",
@@ -34,6 +38,8 @@ public final class CodeResolver {
     public static String codeOf(String input) {
         if (input == null) return null;
         Matcher m = CODE.matcher(input);
+        if (m.matches()) return m.group(1);
+        m = OWN_LINK.matcher(input);
         return m.matches() ? m.group(1) : null;
     }
 
@@ -56,8 +62,9 @@ public final class CodeResolver {
                 .buttons(false, new Sheet.Btn("Cancelar", R.drawable.ic_close, Sheet.NORMAL, null));
 
         Handler main = new Handler(Looper.getMainLooper());
+        final java.io.File dir = a.getFilesDir();
         new Thread(() -> {
-            Result r = resolve(code);
+            Result r = resolve(code, dir);
             main.post(() -> {
                 if (a.isFinishing() || !a.sheet.isOwnedBy(token)) return; // cancelado
                 if (r.error != null) {
@@ -81,11 +88,29 @@ public final class CodeResolver {
                 || h.equals("aftvnews.com") || h.endsWith(".aftvnews.com");
     }
 
-    private static Result resolve(String code) {
+    private static Result resolve(String code, java.io.File dir) {
+        if (!MyCodes.isOwn(code)) return follow("https://aftv.news/" + code, code);
+        // Código propio (empieza por 0): se busca en nuestra lista de docs/codes.json
+        MyCodes.Lookup l = MyCodes.lookup(code, dir);
+        if (l.error != null) {
+            Result r = new Result();
+            r.error = l.error;
+            return r;
+        }
+        String target = Util.normalize(l.url);
+        if (target == null || okhttp3.HttpUrl.parse(target) == null) {
+            Result r = new Result();
+            r.error = "El código " + code + " tiene un enlace que no es válido:\n" + l.url;
+            return r;
+        }
+        return follow(target, code);
+    }
+
+    private static Result follow(String start, String code) {
         Result r = new Result();
         okhttp3.OkHttpClient client = HttpCore.noRedirects();
         try {
-            okhttp3.HttpUrl u = okhttp3.HttpUrl.get("https://aftv.news/" + code);
+            okhttp3.HttpUrl u = okhttp3.HttpUrl.get(start);
             for (int hop = 0; hop < 20; hop++) {
                 okhttp3.Request req = new okhttp3.Request.Builder().url(u)
                         .header("User-Agent", HttpCore.UA).header("Accept", "*/*").build();
@@ -129,7 +154,9 @@ public final class CodeResolver {
                         return r;
                     }
                     r.url = u.toString();
-                    r.isFile = !html && Util.looksLikeFile(r.url);
+                    // Páginas de descarga conocidas (MediaFire, Drive…) van al motor de descargas,
+                    // que sabe sacar el archivo real de la página.
+                    r.isFile = Util.looksLikeFile(r.url);
                     return r;
                 }
             }
