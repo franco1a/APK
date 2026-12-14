@@ -87,6 +87,7 @@ public final class Downloader {
                 }
 
                 @Override public void onStatus(String st) {
+                    android.util.Log.i("TVLoader", "estado: " + st + " (" + done + "/" + total + ")");
                     status = st;
                     notifyUi();
                 }
@@ -95,6 +96,7 @@ public final class Downloader {
             if (total < 0) total = file.length();
             status = null;
             state = State.DONE;
+            android.util.Log.i("TVLoader", "descarga lista: " + file + " " + file.length());
         } catch (FetchEngine.CancelledException e) {
             state = State.CANCELLED;
         } catch (FetchEngine.FetchException e) {
@@ -103,7 +105,12 @@ public final class Downloader {
             error = e.getMessage();
             state = State.ERROR;
         } catch (Exception e) {
+            android.util.Log.w("TVLoader", "descarga falló", e);
             error = friendly(e);
+            state = State.ERROR;
+        } catch (Throwable t) {               // p. ej. memoria agotada: nunca dejar la descarga "colgada"
+            android.util.Log.e("TVLoader", "descarga falló", t);
+            error = "No se pudo terminar la descarga (" + t.getClass().getSimpleName() + ").";
             state = State.ERROR;
         } finally {
             notifyUi();

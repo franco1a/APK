@@ -31,6 +31,47 @@ public class LiveDownloadTest {
         }
     }
 
+    /** Diagnóstico del código propio 04451 (enlace real del usuario). */
+    @Test
+    public void codigoPropioDiagnostico() throws Exception {
+        needNetwork();
+        MyCodes.Lookup l = MyCodes.lookup("04451", tmp.newFolder());
+        System.out.println("C04451 lista -> url=" + l.url + " error=" + l.error);
+        Assume.assumeTrue(l.url != null);
+        okhttp3.OkHttpClient c = HttpCore.noRedirects();
+        String url = l.url;
+        for (int hop = 0; hop < 10 && url != null; hop++) {
+            okhttp3.Request rq = new okhttp3.Request.Builder().url(url).header("User-Agent", HttpCore.UA)
+                    .header("Accept", "*/*").build();
+            try (okhttp3.Response r = c.newCall(rq).execute()) {
+                System.out.println("C04451[" + hop + "] " + r.code() + " " + url + "\n   type=" + r.header("Content-Type")
+                        + " len=" + r.header("Content-Length") + " loc=" + r.header("Location")
+                        + " cd=" + r.header("Content-Disposition") + " ranges=" + r.header("Accept-Ranges"));
+                if (r.code() >= 300 && r.code() < 400) {
+                    url = r.request().url().resolve(r.header("Location")).toString();
+                    continue;
+                }
+                if (String.valueOf(r.header("Content-Type")).contains("html")) {
+                    String html = r.body().string();
+                    System.out.println("   html(" + html.length() + "): " + html.substring(0, Math.min(1500, html.length())).replaceAll("\\s+", " "));
+                    System.out.println("   redirect -> " + CodeResolver.findRedirect(html) + " | extractor -> " + LinkExtractor.find(html, url));
+                }
+                break;
+            }
+        }
+        long t0 = System.currentTimeMillis();
+        try {
+            File f = new FetchEngine(HttpCore.client()).download(l.url, null, null, null, null, tmp.newFolder(), LOG);
+            byte[] head = new byte[16];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { in.read(head); }
+            System.out.println("C04451 descargado " + f.getName() + " " + f.length() + " bytes en "
+                    + (System.currentTimeMillis() - t0) + " ms; cabecera=" + new String(head, "ISO-8859-1").replaceAll("[^\\x20-\\x7e]", ".")
+                    + " validar=" + FetchEngine.validate(f, f.getName()));
+        } catch (Exception e) {
+            System.out.println("C04451 error tras " + (System.currentTimeMillis() - t0) + " ms: " + e);
+        }
+    }
+
     @Test
     public void mediafireDiagnostico() throws Exception {
         needNetwork();

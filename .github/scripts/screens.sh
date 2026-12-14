@@ -78,5 +78,12 @@ shot 16_progreso 6
 adb shell am start -a android.intent.action.VIEW -d "https://www.mediafire.com/file/ipnyzofjcwri357/test-10mb.bin/file" -n $PKG/.MainActivity
 shot 17_mediafire_descargando 4
 shot 18_mediafire_listo 25
+# Código propio del acortador (04451) con la instalación automática activada
+adb logcat -c || true
+adb shell am start -n $PKG/.MainActivity --es open 04451
+shot 19_codigo_propio 5
+for n in 1 2 3 4 5 6; do shot 19_codigo_propio_$n 15; done
+adb logcat -d > shots/logcat_codigo.txt || true
+adb shell ls -la /sdcard/Android/data/$PKG/files/ /sdcard/Android/data/$PKG/files/Download/ >> shots/logcat_codigo.txt 2>&1 || true
 adb logcat -d -s AndroidRuntime:E > shots/crashes.txt || true
 echo "listo"
