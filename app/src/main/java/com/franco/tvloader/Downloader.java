@@ -98,11 +98,7 @@ public final class Downloader {
             });
             fileName = file.getName();
             if (total < 0) total = file.length();
-            if (Util.isApk(file)) {
-                long t0 = System.currentTimeMillis();
-                apkLabel = Installer.apkLabel(app, file);
-                android.util.Log.i("TVLoader", "apkLabel " + apkLabel + " en " + (System.currentTimeMillis() - t0) + " ms");
-            }
+            if (Util.isApk(file)) readApkLabel(file);
             status = null;
             state = State.DONE;
             android.util.Log.i("TVLoader", "descarga lista: " + file + " " + file.length());
@@ -124,6 +120,22 @@ public final class Downloader {
         } finally {
             notifyUi();
         }
+    }
+
+    /** Lee nombre y versión del APK sin bloquear: si tarda más de 5 s, se sigue sin ellos. */
+    private void readApkLabel(File f) {
+        final long t0 = System.currentTimeMillis();
+        Thread t = new Thread(() -> {
+            try {
+                apkLabel = Installer.info(app, f).label;
+            } catch (Throwable ignored) { }
+        }, "apk-info");
+        t.setDaemon(true);
+        t.start();
+        try {
+            t.join(5000);
+        } catch (InterruptedException ignored) { }
+        android.util.Log.i("TVLoader", "apkLabel " + apkLabel + " en " + (System.currentTimeMillis() - t0) + " ms");
     }
 
     static String friendly(Exception e) {

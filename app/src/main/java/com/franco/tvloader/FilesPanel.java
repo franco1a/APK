@@ -37,12 +37,15 @@ final class FilesPanel extends Panel {
         if (all != null) {
             Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
             DateFormat df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
+            java.util.List<File> pending = new java.util.ArrayList<>();
             for (File f : all) {
                 if (!f.isFile() || f.getName().startsWith(".")) continue;
                 count++;
                 boolean apk = Util.isApk(f);
-                String label = apk ? Installer.apkLabel(a, f) : null;
-                String pkg = apk ? Installer.apkPackage(a, f) : null;
+                Installer.ApkInfo info = apk ? Installer.cachedInfo(f) : null;
+                if (apk && info == null) pending.add(f);
+                String label = info != null ? info.label : null;
+                String pkg = info != null ? info.pkg : null;
                 String badge = apk ? (pkg != null && Installer.isInstalled(a, pkg) ? "Instalada" : "APK") : null;
                 String sub = Util.size(f.length()) + "   ·   " + df.format(new Date(f.lastModified()))
                         + (label != null ? "   ·   " + label : "");
@@ -52,6 +55,7 @@ final class FilesPanel extends Panel {
                 list.addView(row);
                 if (firstRow == null) firstRow = row;
             }
+            if (!pending.isEmpty()) readInBackground(pending);
         }
         long free = -1;
         try { free = new StatFs(dir.getAbsolutePath()).getAvailableBytes(); } catch (Exception ignored) { }
@@ -62,11 +66,32 @@ final class FilesPanel extends Panel {
         }
     }
 
+    /** Lee los datos de los APK sin congelar la pantalla y vuelve a pintar la lista al terminar. */
+    private void readInBackground(java.util.List<File> files) {
+        if (reading) return;
+        reading = true;
+        final android.content.Context app = a.getApplicationContext();
+        new Thread(() -> {
+            for (File f : files) Installer.info(app, f);
+            a.runOnUiThread(() -> {
+                reading = false;
+                if (a.isFinishing() || !root.isShown()) return;
+                View focused = a.getCurrentFocus();
+                int index = focused != null ? list.indexOfChild(focused) : -1;
+                refresh();
+                if (index >= 0 && index < list.getChildCount()) list.getChildAt(index).requestFocus();
+            });
+        }, "apk-info").start();
+    }
+
+    private boolean reading;
+
     private void actions(File f) {
         boolean apk = Util.isApk(f);
-        String pkg = apk ? Installer.apkPackage(a, f) : null;
+        Installer.ApkInfo info = apk ? Installer.cachedInfo(f) : null;
+        String pkg = info != null ? info.pkg : null;
         boolean installed = pkg != null && Installer.isInstalled(a, pkg);
-        String label = apk ? Installer.apkLabel(a, f) : null;
+        String label = info != null ? info.label : null;
         a.sheet.open(Ui.typeIcon(f.getName()), Ui.typeColor(f.getName()), f.getName(),
                         Util.size(f.length()) + (label != null ? "  ·  " + label : ""))
                 .buttons(true,

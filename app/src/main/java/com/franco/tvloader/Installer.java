@@ -165,29 +165,43 @@ public final class Installer {
         }
     }
 
-    /** Lee el nombre y versión de la app dentro de un APK. */
-    public static String apkLabel(Context c, File apk) {
-        try {
-            PackageManager pm = c.getPackageManager();
-            PackageInfo pi = pm.getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-            if (pi == null) return null;
-            ApplicationInfo ai = pi.applicationInfo;
-            ai.sourceDir = apk.getAbsolutePath();
-            ai.publicSourceDir = apk.getAbsolutePath();
-            String label = String.valueOf(pm.getApplicationLabel(ai));
-            return label + (pi.versionName != null ? " v" + pi.versionName : "");
-        } catch (Exception e) {
-            return null;
-        }
+    /** Nombre, versión y paquete de un APK (leerlo tarda: se guarda en memoria). */
+    static final class ApkInfo {
+        final String label, pkg;
+        ApkInfo(String label, String pkg) { this.label = label; this.pkg = pkg; }
     }
 
-    public static String apkPackage(Context c, File apk) {
+    private static final java.util.Map<String, ApkInfo> infoCache =
+            java.util.Collections.synchronizedMap(new java.util.HashMap<String, ApkInfo>());
+
+    private static String key(File f) {
+        return f.getAbsolutePath() + "|" + f.length() + "|" + f.lastModified();
+    }
+
+    /** Lo ya leído, sin esperar (null si todavía no se ha leído). */
+    static ApkInfo cachedInfo(File f) {
+        return infoCache.get(key(f));
+    }
+
+    /** Lee la información del APK. Llamar fuera del hilo de la pantalla. */
+    static ApkInfo info(Context c, File f) {
+        ApkInfo i = cachedInfo(f);
+        if (i != null) return i;
+        String label = null, pkg = null;
         try {
-            PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-            return pi == null ? null : pi.packageName;
-        } catch (Exception e) {
-            return null;
-        }
+            PackageManager pm = c.getPackageManager();
+            PackageInfo pi = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (pi != null) {
+                pkg = pi.packageName;
+                ApplicationInfo ai = pi.applicationInfo;
+                ai.sourceDir = f.getAbsolutePath();
+                ai.publicSourceDir = f.getAbsolutePath();
+                label = String.valueOf(pm.getApplicationLabel(ai)) + (pi.versionName != null ? " v" + pi.versionName : "");
+            }
+        } catch (Throwable ignored) { }
+        i = new ApkInfo(label, pkg);
+        infoCache.put(key(f), i);
+        return i;
     }
 
     public static boolean launch(Activity a, String pkg) {
