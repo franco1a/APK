@@ -86,7 +86,14 @@ shot 19_codigo_propio_1 10
 # Pulsar "Continuar" en la página (como lo haría la persona) y seguir la descarga
 adb shell input tap 960 906
 shot 19_codigo_propio_2 3
-for n in 3 4 5 6 7 8 9; do shot 19_codigo_propio_$n 15; done
+# Botón naranja "Ver video de 20s para desbloquear descarga"
+adb shell input tap 960 1012
+for n in 3 4 5; do shot 19_codigo_propio_$n 10; done
+# Tras el video, pulsar donde aparezca el botón de descarga (se prueban las dos posiciones)
+adb shell input tap 960 1012
+shot 19_codigo_propio_6 4
+adb shell input tap 960 906
+for n in 7 8 9 10 11 12 13 14; do shot 19_codigo_propio_$n 15; done
 adb logcat -d -v time -s TVLoader:V AndroidRuntime:E ActivityManager:W chromium:I > shots/logcat_codigo.txt || true
 adb logcat -d -v time | tail -n 400 > shots/logcat_cola.txt || true
 adb shell ls -la /sdcard/Android/data/$PKG/files/ /sdcard/Android/data/$PKG/files/Download/ >> shots/logcat_codigo.txt 2>&1 || true

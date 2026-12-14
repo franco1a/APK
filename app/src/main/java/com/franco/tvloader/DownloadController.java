@@ -108,9 +108,7 @@ final class DownloadController implements Downloader.Listener {
                     break;
                 }
                 boolean apk = Util.isApk(f);
-                long t0 = System.currentTimeMillis();
-                String label = apk ? Installer.apkLabel(a, f) : null;
-                android.util.Log.i("TVLoader", "apkLabel " + label + " en " + (System.currentTimeMillis() - t0) + " ms");
+                String label = apk ? d.apkLabel : null;
                 a.sheet.open(Ui.typeIcon(f.getName()), Ui.typeColor(f.getName()), "Descarga completa", f.getName())
                         .owner(token)
                         .progress(false, 1000)

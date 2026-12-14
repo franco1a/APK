@@ -43,6 +43,9 @@ public final class Downloader {
     /** El enlace era una página web sin enlace de descarga reconocible. */
     public volatile boolean isWebPage, needsHuman;
     public volatile File file;
+    /** Nombre y versión de la app si es un APK (se lee aquí, fuera del hilo de la pantalla). */
+    public volatile String apkLabel;
+    private final Context app;
     private volatile Listener listener;
 
     private Downloader(Context c, String url, String ua, String cookie, String referer, String suggestedName) {
@@ -52,6 +55,7 @@ public final class Downloader {
         this.referer = referer;
         this.suggestedName = suggestedName;
         this.dir = Util.downloadDir(c);
+        this.app = c.getApplicationContext();
         this.thread = new Thread(this::run, "descarga");
     }
 
@@ -94,6 +98,11 @@ public final class Downloader {
             });
             fileName = file.getName();
             if (total < 0) total = file.length();
+            if (Util.isApk(file)) {
+                long t0 = System.currentTimeMillis();
+                apkLabel = Installer.apkLabel(app, file);
+                android.util.Log.i("TVLoader", "apkLabel " + apkLabel + " en " + (System.currentTimeMillis() - t0) + " ms");
+            }
             status = null;
             state = State.DONE;
             android.util.Log.i("TVLoader", "descarga lista: " + file + " " + file.length());
